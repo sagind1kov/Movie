@@ -1,0 +1,435 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Регистрация - КиноМания{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="form-auth fade-in-up">
+                    <div class="text-center mb-5">
+                        <i class="fas fa-user-plus fa-3x text-danger mb-4"></i>
+                        <h1 class="h3 mb-3">Создать аккаунт</h1>
+                        <p>Присоединяйтесь к КиноМании и получите доступ ко всем фильмам и сериалам бесплатно!</p>
+                    </div>
+                    
+                    <form method="post" action="{% url 'accounts:register' %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger mb-4 fade-in">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            {{ form.non_field_errors.0 }}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="mb-4">
+                            <label for="id_username" class="form-label">Имя пользователя</label>
+                            <div class="input-group">
+                                <input type="text" name="username" id="id_username" 
+                                       class="form-control" 
+                                       placeholder="Придумайте имя пользователя"
+                                       required autofocus>
+                            </div>
+                            {% if form.username.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.username.errors }}
+                            </div>
+                            {% endif %}
+                            <div class="form-text">Только буквы, цифры и символы @/./+/-/_</div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="id_email" class="form-label">Email</label>
+                            <div class="input-group">
+                                <input type="email" name="email" id="id_email" 
+                                       class="form-control" 
+                                       placeholder="Введите ваш email"
+                                       required>
+                            </div>
+                            {% if form.email.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.email.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label for="id_first_name" class="form-label">Имя</label>
+                                <div class="input-group">
+                                    <input type="text" name="first_name" id="id_first_name" 
+                                           class="form-control" 
+                                           placeholder="Ваше имя">
+                                </div>
+                                {% if form.first_name.errors %}
+                                <div class="text-danger mt-2 small">
+                                    {{ form.first_name.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <label for="id_last_name" class="form-label">Фамилия</label>
+                                <div class="input-group">
+                                    <input type="text" name="last_name" id="id_last_name" 
+                                           class="form-control" 
+                                           placeholder="Ваша фамилия">
+                                </div>
+                                {% if form.last_name.errors %}
+                                <div class="text-danger mt-2 small">
+                                    {{ form.last_name.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label for="id_phone" class="form-label">Номер телефона</label>
+                                <div class="input-group">
+                                    <input type="tel" name="phone" id="id_phone" 
+                                           class="form-control" 
+                                           placeholder="+7XXXXXXXXXX"
+                                           pattern="[\+]?[0-9]{11,13}"
+                                           required>
+                                </div>
+                                <div id="phone-feedback" class="form-text">Формат: +7ХХХХХХХХХХ</div>
+                                {% if form.phone.errors %}
+                                <div class="text-danger mt-2 small">
+                                    {{ form.phone.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <label for="id_birth_date" class="form-label">Дата рождения</label>
+                                <div class="input-group">
+                                    <input type="date" name="birth_date" id="id_birth_date" 
+                                           class="form-control">
+                                </div>
+                                {% if form.birth_date.errors %}
+                                <div class="text-danger mt-2 small">
+                                    {{ form.birth_date.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Пол</label>
+                            <div class="gender-selector d-flex">
+                                <div class="gender-btn-container flex-grow-1 me-2">
+                                    <input type="radio" name="gender" id="gender_male" value="male" class="gender-input" required checked>
+                                    <label for="gender_male" class="gender-btn btn btn-outline-light w-100">
+                                        <i class="fas fa-mars me-2"></i>Мужской
+                                    </label>
+                                </div>
+                                <div class="gender-btn-container flex-grow-1">
+                                    <input type="radio" name="gender" id="gender_female" value="female" class="gender-input">
+                                    <label for="gender_female" class="gender-btn btn btn-outline-light w-100">
+                                        <i class="fas fa-venus me-2"></i>Женский
+                                    </label>
+                                </div>
+                            </div>
+                            {% if form.gender.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.gender.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="id_image" class="form-label">Фотография профиля</label>
+                            <div class="image-upload-container">
+                                <div class="image-preview-wrapper mb-3">
+                                    <div id="image-preview" class="image-preview">
+                                        <div class="image-placeholder">
+                                            <i class="fas fa-user fa-3x mb-2"></i>
+                                            <p>Предпросмотр фото</p>
+                                        </div>
+                                        <img id="preview-image" src="" alt="Предпросмотр" style="display: none;">
+                                    </div>
+                                </div>
+                                <div class="custom-file-upload">
+                                    <label for="id_image" class="file-upload-btn btn btn-outline-light w-100">
+                                        <i class="fas fa-cloud-upload-alt me-2"></i>Выбрать фотографию
+                                    </label>
+                                    <input type="file" name="image" id="id_image" 
+                                           class="form-control visually-hidden"
+                                           accept="image/*">
+                                </div>
+                                <div id="file-name" class="form-text text-center mt-2">Файл не выбран</div>
+                            </div>
+                            {% if form.image.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.image.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="id_password1" class="form-label">Пароль</label>
+                            <div class="input-group">
+                                <input type="password" name="password1" id="id_password1" 
+                                       class="form-control" 
+                                       placeholder="Введите пароль"
+                                       required>
+                            </div>
+                            {% if form.password1.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.password1.errors }}
+                            </div>
+                            {% endif %}
+                            <div class="form-text">Минимум 8 символов, должен содержать буквы и цифры</div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="id_password2" class="form-label">Подтверждение пароля</label>
+                            <div class="input-group">
+                                <input type="password" name="password2" id="id_password2" 
+                                       class="form-control" 
+                                       placeholder="Повторите пароль"
+                                       required>
+                            </div>
+                            {% if form.password2.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.password2.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="agree_terms" id="id_agree_terms" class="form-check-input" required>
+                                <label for="id_agree_terms" class="form-check-label">
+                                    Я согласен с <a href="#" class="text-danger">Условиями использования</a> и <a href="#" class="text-danger">Политикой конфиденциальности</a>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="fas fa-user-plus me-2"></i>Зарегистрироваться
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="separator my-4">
+                        <span>или</span>
+                    </div>
+                    
+                    <div class="social-login mb-4">
+                        <div class="d-grid gap-2">
+                            <a href="#" class="btn btn-outline-light btn-lg">
+                                <i class="fab fa-google me-2"></i>Регистрация через Google
+                            </a>
+                            <a href="#" class="btn btn-outline-light btn-lg">
+                                <i class="fab fa-vk me-2"></i>Регистрация через ВКонтакте
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <p class="mb-0">Уже есть аккаунт? <a href="{% url 'accounts:login' %}" class="text-danger">Войти</a></p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-center fade-in-up" style="transition-delay: 0.3s;">
+                    <p class="small">Регистрируясь, вы соглашаетесь получать уведомления о новых фильмах и акциях</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<style>
+    /* Стили для кнопок выбора пола */
+    .gender-selector {
+        width: 100%;
+    }
+    
+    .gender-input {
+        display: none;
+    }
+    
+    .gender-btn {
+        padding: 12px;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+    
+    .gender-input:checked + .gender-btn {
+        background-color: var(--primary-color);
+        color: white;
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        border-color: var(--primary-color);
+    }
+    
+    /* Стили для загрузки изображения */
+    .image-upload-container {
+        text-align: center;
+    }
+    
+    .image-preview-wrapper {
+        display: flex;
+        justify-content: center;
+    }
+    
+    .image-preview {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        overflow: hidden;
+        border: 3px solid rgba(255, 255, 255, 0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .image-preview:hover {
+        border-color: var(--primary-color);
+        transform: scale(1.05);
+    }
+    
+    .image-placeholder {
+        color: rgba(255, 255, 255, 0.7);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+    
+    .image-placeholder p {
+        margin: 0;
+        font-size: 0.9rem;
+    }
+    
+    #preview-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .file-upload-btn {
+        padding: 12px;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .file-upload-btn:hover {
+        background-color: var(--primary-color);
+        color: white;
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        border-color: var(--primary-color);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация формы при загрузке
+        const formAuth = document.querySelector('.form-auth');
+        if (formAuth) {
+            setTimeout(() => {
+                formAuth.classList.add('form-loaded');
+            }, 100);
+        }
+        
+        // Валидация формы на клиенте
+        const form = document.querySelector('form');
+        const password1 = document.getElementById('id_password1');
+        const password2 = document.getElementById('id_password2');
+        const phoneInput = document.getElementById('id_phone');
+        const phoneFeedback = document.getElementById('phone-feedback');
+        const fileInput = document.getElementById('id_image');
+        const fileNameDisplay = document.getElementById('file-name');
+        const previewImage = document.getElementById('preview-image');
+        const imagePlaceholder = document.querySelector('.image-placeholder');
+        
+        // Валидация телефона
+        phoneInput.addEventListener('input', validatePhone);
+        phoneInput.addEventListener('blur', validatePhone);
+        
+        function validatePhone() {
+            const phonePattern = /^[\+]?[0-9]{11,13}$/;
+            const phoneValue = phoneInput.value.trim();
+            
+            if (phoneValue === '') {
+                phoneFeedback.innerHTML = 'Формат: +7ХХХХХХХХХХ';
+                phoneFeedback.className = 'form-text';
+                phoneInput.classList.remove('is-invalid');
+                phoneInput.classList.remove('is-valid');
+            } else if (!phonePattern.test(phoneValue)) {
+                phoneFeedback.innerHTML = 'Пожалуйста, введите корректный номер телефона';
+                phoneFeedback.className = 'text-danger';
+                phoneInput.classList.add('is-invalid');
+                phoneInput.classList.remove('is-valid');
+            } else {
+                phoneFeedback.innerHTML = 'Номер телефона корректен';
+                phoneFeedback.className = 'text-success';
+                phoneInput.classList.add('is-valid');
+                phoneInput.classList.remove('is-invalid');
+            }
+        }
+        
+        // Предпросмотр изображения
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const file = this.files[0];
+                
+                // Обновление отображения имени файла
+                fileNameDisplay.textContent = file.name;
+                
+                // Предпросмотр
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    previewImage.style.display = 'block';
+                    imagePlaceholder.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                fileNameDisplay.textContent = 'Файл не выбран';
+                previewImage.style.display = 'none';
+                imagePlaceholder.style.display = 'flex';
+            }
+        });
+        
+        // Валидация паролей
+        form.addEventListener('submit', function(event) {
+            let isValid = true;
+            
+            // Проверка телефона
+            validatePhone();
+            if (phoneInput.classList.contains('is-invalid')) {
+                isValid = false;
+            }
+            
+            // Проверка паролей
+            if (password1.value !== password2.value) {
+                let errorDiv = password2.parentElement.nextElementSibling;
+                if (!errorDiv || !errorDiv.classList.contains('text-danger')) {
+                    errorDiv = document.createElement('div');
+                    errorDiv.className = 'text-danger mt-2 small';
+                    password2.parentElement.after(errorDiv);
+                }
+                errorDiv.textContent = 'Пароли не совпадают';
+                isValid = false;
+            }
+            
+            if (!isValid) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+{% endblock %} 

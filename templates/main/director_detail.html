@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %} {{ director.name }} - Информация о режиссере {% endblock title %}
+
+{% block meta %}
+<meta name="description" content="{{ director.name }} - {{ director.bio|truncatechars:160 }}">
+<meta name="keywords" content="{{ director.name }}, режиссер, фильмы, кино">
+{% endblock meta %}
+
+{% block content %}
+<div class="container py-md-3">
+    <div class="row">
+        <!-- Левая колонка -->
+        <div class="side-bar col-lg-4">
+            <div class="director-poster">
+                {% if director.photo %}
+                    <img src="{{ director.photo.url }}" class="img-fluid" alt="{{ director.name }}">
+                {% else %}
+                    <img src="{% static 'images/default_director.jpg' %}" class="img-fluid" alt="{{ director.name }}">
+                {% endif %}
+            </div>
+            <div class="director-info mt-3">
+                <h1 class="director-name">{{ director.name }}</h1>
+                {% if director.bio %}
+                    <p><strong>Биография:</strong> {{ director.bio }}</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Правая колонка -->
+        <div class="left-ads-display col-lg-8">
+            <h3 class="title-form-right mb-4">Фильмы режиссера {{ director.name }}</h3>
+            <div class="row">
+                {% if movies %}
+                    {% for movie in movies %}
+                    <div class="col-md-4 product-men mb-4">
+                        <div class="product-shoe-info shoe text-center">
+                            <div class="men-thumb-item">
+                                {% if movie.poster %}
+                                    <img src="{{ movie.poster.url }}" class="img-fluid" alt="{{ movie.title }}">
+                                {% else %}
+                                    <img src="{% static 'images/default_movie.jpg' %}" class="img-fluid" alt="{{ movie.title }}">
+                                {% endif %}
+                                <span class="product-new-top">{{ movie.release_date.year }}</span>
+                            </div>
+                            <div class="item-info-product">
+                                <h4>
+                                    <a href="{% url 'main:movie_detail' movie.slug %}">{{ movie.title }}</a>
+                                </h4>
+                                <div class="product-price">
+                                    <div class="grid-price">
+                                        <span class="rating">
+                                            <i class="fa fa-star" aria-hidden="true"></i>
+                                            {{ movie.rating|floatformat:1 }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-12">
+                        <p class="text-center">Нет доступных фильмов</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    // Анимация при наведении на постер фильма
+    document.querySelectorAll('.men-thumb-item').forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.05)';
+            this.style.transition = 'transform 0.3s ease';
+        });
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1)';
+        });
+    });
+</script>
+{% endblock extra_js %}

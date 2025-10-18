@@ -1,0 +1,576 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Фильмы - КиноМания{% endblock %}
+
+{% block extra_css %}
+<style>
+    .movies-hero {
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(20, 20, 30, 1));
+        padding: 6rem 0 3rem;
+        position: relative;
+    }
+    
+    .movies-hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle at center, var(--primary-color-transparent) 0%, transparent 70%);
+        opacity: 0.4;
+        z-index: 1;
+        animation: pulse 8s infinite alternate;
+    }
+    
+    .movies-hero-content {
+        position: relative;
+        z-index: 2;
+    }
+    
+    .filter-container {
+        background-color: rgba(20, 20, 30, 0.5);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-top: -2rem;
+        margin-bottom: 2rem;
+        position: relative;
+        z-index: 3;
+    }
+    
+    .filter-btn {
+        border-radius: 50px;
+        margin-right: 0.5rem;
+        margin-bottom: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-btn:hover {
+        transform: translateY(-2px);
+    }
+    
+    .filter-btn.active {
+        background-color: var(--primary-color);
+        color: white;
+    }
+    
+    .movie-card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .load-more-btn {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 0.8rem 2rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(var(--primary-color-rgb), 0.3);
+    }
+    
+    .load-more-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(var(--primary-color-rgb), 0.4);
+    }
+    
+    .load-more-btn:active {
+        transform: translateY(-1px);
+    }
+    
+    @media (max-width: 768px) {
+        .movie-card-grid {
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        }
+        
+        .movies-hero {
+            padding: 4rem 0 2rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .movie-card-grid {
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        }
+        
+        .filter-container {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок секции -->
+<section class="movies-hero">
+    <div class="container movies-hero-content text-center">
+        <h1 class="display-4 mb-3 fade-in-up">Все фильмы</h1>
+        <p class="lead mb-4 mx-auto fade-in-up" style="max-width: 800px; animation-delay: 0.1s;">Исследуйте нашу обширную коллекцию фильмов разных жанров и годов. Найдите то, что понравится именно вам.</p>
+    </div>
+</section>
+
+<!-- Фильтры -->
+<section class="container">
+    <div class="filter-container fade-in-up" style="animation-delay: 0.2s;">
+        <div class="row">
+            <div class="col-md-12 mb-3">
+                <h5 class="mb-3"><i class="fas fa-filter me-2"></i>Фильтры:</h5>
+                <div class="mb-3">
+                    <span class="me-2">Жанры:</span>
+                    <button class="btn btn-sm filter-btn active" data-filter="all">Все</button>
+                    {% for genre in genres %}
+                    <button class="btn btn-sm filter-btn" data-filter="genre-{{ genre.id }}">{{ genre.name }}</button>
+                    {% endfor %}
+                </div>
+                
+                <div class="d-flex flex-wrap align-items-center">
+                    <div class="me-4 mb-2">
+                        <span class="me-2">Год:</span>
+                        <select class="form-select form-select-sm d-inline-block w-auto" id="yearFilter">
+                            <option value="all">Все годы</option>
+                            {% for year in years %}
+                            <option value="{{ year }}">{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="me-4 mb-2">
+                        <span class="me-2">Сортировать:</span>
+                        <select class="form-select form-select-sm d-inline-block w-auto" id="sortFilter">
+                            <option value="rating">По рейтингу</option>
+                            <option value="date">По дате выхода</option>
+                            <option value="title">По названию</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Список фильмов -->
+<section class="container py-4">
+    <div class="movie-card-grid" id="movieGrid">
+        {% for movie in movies %}
+        <div class="movie-card fade-in" data-rating="{{ movie.rating }}" data-date="{{ movie.release_date|date:'Y-m-d' }}" data-title="{{ movie.title }}" data-genres="{% for genre in movie.genres.all %}genre-{{ genre.id }} {% endfor %}" data-year="{{ movie.release_date.year }}" data-delay="{{ forloop.counter0|divisibleby:4|yesno:'0,0.1,0.2,0.3' }}">
+            <a href="{% url 'main:movie_detail' movie.slug %}">
+                <div class="movie-card-play">
+                    <i class="fas fa-play"></i>
+                </div>
+                <img src="{% if movie.poster %}{{ movie.poster.url }}{% else %}{% static 'img/default-poster.jpg' %}{% endif %}" 
+                     alt="{{ movie.title }}" class="img-fluid">
+                <div class="movie-card-overlay">
+                    <h5 class="movie-card-title text-truncate-2">{{ movie.title }}</h5>
+                    <div class="movie-card-info">
+                        <div class="d-flex justify-content-between">
+                            <span>{{ movie.release_date.year }}</span>
+                            <span class="movie-card-rating">
+                                <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                            </span>
+                        </div>
+                        {% if movie.genres.all %}
+                        <div class="movie-card-genres">
+                            {% for genre in movie.genres.all|slice:":2" %}
+                            <span class="movie-card-genre">{{ genre.name }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        <div class="movie-card-actions">
+                            <button class="movie-card-btn trailer-btn" data-trailer="{{ movie.trailer_url }}">
+                                <i class="fas fa-film"></i>
+                            </button>
+                            <button class="movie-card-btn add-to-watchlist" 
+                                   data-movie-id="{{ movie.id }}" 
+                                   data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+                                {% if movie in user_watchlist %}
+                                <i class="fas fa-check"></i>
+                                {% else %}
+                                <i class="fas fa-plus"></i>
+                                {% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="no-movies text-center py-5 col-12">
+            <div class="no-movies-icon mb-4">
+                <i class="fas fa-film fa-5x text-muted"></i>
+            </div>
+            <h3 class="h4 mb-3">Фильмы не найдены</h3>
+            <p class="text-muted mb-4">По вашему запросу не найдено ни одного фильма.</p>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Кнопка загрузки дополнительных фильмов -->
+    {% if movies|length >= 20 %}
+    <div class="text-center mt-5">
+        <button class="load-more-btn" id="loadMoreBtn">
+            <i class="fas fa-sync-alt me-2"></i>Загрузить еще
+        </button>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Модальное окно для трейлера -->
+<div class="modal fade" id="trailerModal" tabindex="-1" aria-labelledby="trailerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="trailerModalLabel">Трейлер фильма</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="ratio ratio-16x9">
+                    <iframe id="trailerFrame" src="" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация для карточек фильмов
+        const movieCards = document.querySelectorAll('.movie-card');
+        
+        function animateElements() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const card = entry.target;
+                        const delay = card.dataset.delay || 0;
+                        
+                        setTimeout(() => {
+                            card.classList.add('visible');
+                        }, delay * 1000);
+                        
+                        observer.unobserve(card);
+                    }
+                });
+            }, {
+                threshold: 0.1
+            });
+            
+            movieCards.forEach(card => {
+                observer.observe(card);
+            });
+        }
+        
+        animateElements();
+        
+        // Обработка фильтров
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const movieGrid = document.getElementById('movieGrid');
+        const yearFilter = document.getElementById('yearFilter');
+        const sortFilter = document.getElementById('sortFilter');
+        
+        // Состояние фильтров
+        let currentGenreFilter = 'all';
+        let currentYearFilter = 'all';
+        let currentSortFilter = 'rating';
+        
+        // Функция фильтрации и сортировки
+        function filterAndSortMovies() {
+            const cards = Array.from(movieCards);
+            
+            cards.forEach(card => {
+                const genres = card.dataset.genres;
+                const year = card.dataset.year;
+                
+                // Проверка соответствия фильтрам
+                const matchesGenre = currentGenreFilter === 'all' || genres.includes(currentGenreFilter);
+                const matchesYear = currentYearFilter === 'all' || year === currentYearFilter;
+                
+                // Показываем или скрываем карточку
+                if (matchesGenre && matchesYear) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // Сортировка видимых карточек
+            const visibleCards = cards.filter(card => card.style.display !== 'none');
+            
+            if (currentSortFilter === 'rating') {
+                visibleCards.sort((a, b) => parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating));
+            } else if (currentSortFilter === 'date') {
+                visibleCards.sort((a, b) => b.dataset.date.localeCompare(a.dataset.date));
+            } else if (currentSortFilter === 'title') {
+                visibleCards.sort((a, b) => a.dataset.title.localeCompare(b.dataset.title));
+            }
+            
+            // Переставляем элементы в DOM
+            visibleCards.forEach(card => {
+                movieGrid.appendChild(card);
+            });
+            
+            // Анимация перемещения
+            visibleCards.forEach((card, index) => {
+                card.style.transition = 'transform 0.5s ease, opacity 0.5s ease';
+                card.style.transitionDelay = (index * 0.05) + 's';
+            });
+            
+            // Проверяем, есть ли видимые фильмы
+            if (visibleCards.length === 0) {
+                const noMoviesElement = document.querySelector('.no-movies');
+                if (!noMoviesElement) {
+                    const noMoviesDiv = document.createElement('div');
+                    noMoviesDiv.className = 'no-movies text-center py-5 col-12';
+                    noMoviesDiv.innerHTML = `
+                        <div class="no-movies-icon mb-4">
+                            <i class="fas fa-film fa-5x text-muted"></i>
+                        </div>
+                        <h3 class="h4 mb-3">Фильмы не найдены</h3>
+                        <p class="text-muted mb-4">По вашему запросу не найдено ни одного фильма.</p>
+                    `;
+                    movieGrid.appendChild(noMoviesDiv);
+                }
+            } else {
+                const noMoviesElement = document.querySelector('.no-movies');
+                if (noMoviesElement) {
+                    noMoviesElement.remove();
+                }
+            }
+        }
+        
+        // Обработчики для кнопок фильтров по жанрам
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Сначала убираем активный класс со всех кнопок
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                // Добавляем активный класс текущей кнопке
+                this.classList.add('active');
+                
+                // Устанавливаем текущий фильтр по жанру
+                currentGenreFilter = this.dataset.filter;
+                
+                // Применяем фильтрацию и сортировку
+                filterAndSortMovies();
+            });
+        });
+        
+        // Обработчик для селекта года
+        if (yearFilter) {
+            yearFilter.addEventListener('change', function() {
+                currentYearFilter = this.value;
+                filterAndSortMovies();
+            });
+        }
+        
+        // Обработчик для селекта сортировки
+        if (sortFilter) {
+            sortFilter.addEventListener('change', function() {
+                currentSortFilter = this.value;
+                filterAndSortMovies();
+            });
+        }
+        
+        // Загрузка дополнительных фильмов при нажатии кнопки
+        const loadMoreBtn = document.getElementById('loadMoreBtn');
+        
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', function() {
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Загрузка...';
+                
+                // Получаем текущее количество фильмов для определения смещения
+                const offset = document.querySelectorAll('.movie-card').length;
+                
+                // Формируем параметры запроса с учетом текущих фильтров
+                const params = new URLSearchParams({
+                    offset: offset,
+                    genre: currentGenreFilter === 'all' ? '' : currentGenreFilter.replace('genre-', ''),
+                    year: currentYearFilter === 'all' ? '' : currentYearFilter,
+                    sort: currentSortFilter
+                });
+                
+                // Отправляем AJAX-запрос
+                fetch(`/api/movies/more/?${params}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.movies && data.movies.length > 0) {
+                            // Добавляем новые фильмы на страницу
+                            data.movies.forEach(movie => {
+                                const movieElement = createMovieElement(movie);
+                                movieGrid.appendChild(movieElement);
+                            });
+                            
+                            // Повторно инициализируем анимацию для новых карточек
+                            animateElements();
+                            
+                            // Если больше нет фильмов для загрузки, скрываем кнопку
+                            if (data.has_more === false) {
+                                loadMoreBtn.style.display = 'none';
+                            }
+                        } else {
+                            // Если больше нет фильмов, скрываем кнопку
+                            loadMoreBtn.style.display = 'none';
+                        }
+                        
+                        // Возвращаем текст кнопки
+                        loadMoreBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Загрузить еще';
+                        
+                        // Применяем текущие фильтры к новым фильмам
+                        filterAndSortMovies();
+                    })
+                    .catch(error => {
+                        console.error('Ошибка при загрузке фильмов:', error);
+                        loadMoreBtn.innerHTML = '<i class="fas fa-exclamation-circle me-2"></i>Ошибка загрузки';
+                    });
+            });
+        }
+        
+        // Функция для создания элемента фильма из данных
+        function createMovieElement(movie) {
+            const movieWrapper = document.createElement('div');
+            movieWrapper.className = 'movie-card fade-in';
+            movieWrapper.dataset.rating = movie.rating;
+            movieWrapper.dataset.date = movie.release_date;
+            movieWrapper.dataset.title = movie.title;
+            movieWrapper.dataset.year = new Date(movie.release_date).getFullYear();
+            movieWrapper.dataset.genres = movie.genres.map(g => `genre-${g.id}`).join(' ');
+            
+            movieWrapper.innerHTML = `
+                <a href="/movies/${movie.slug}/">
+                    <div class="movie-card-play">
+                        <i class="fas fa-play"></i>
+                    </div>
+                    <img src="${movie.poster}" alt="${movie.title}" class="img-fluid">
+                    <div class="movie-card-overlay">
+                        <h5 class="movie-card-title text-truncate-2">${movie.title}</h5>
+                        <div class="movie-card-info">
+                            <div class="d-flex justify-content-between">
+                                <span>${new Date(movie.release_date).getFullYear()}</span>
+                                <span class="movie-card-rating">
+                                    <i class="fas fa-star"></i> ${movie.rating.toFixed(1)}
+                                </span>
+                            </div>
+                            <div class="movie-card-genres">
+                                ${movie.genres.slice(0, 2).map(genre => `<span class="movie-card-genre">${genre.name}</span>`).join('')}
+                            </div>
+                            <div class="movie-card-actions">
+                                <button class="movie-card-btn trailer-btn" data-trailer="${movie.trailer_url}">
+                                    <i class="fas fa-film"></i>
+                                </button>
+                                <button class="movie-card-btn add-to-watchlist" 
+                                       data-movie-id="${movie.id}" 
+                                       data-user-authenticated="${movie.user_authenticated ? 'true' : 'false'}">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            `;
+            
+            return movieWrapper;
+        }
+        
+        // Обработка трейлеров
+        const trailerButtons = document.querySelectorAll('.trailer-btn');
+        const trailerModal = document.getElementById('trailerModal');
+        const trailerFrame = document.getElementById('trailerFrame');
+        
+        trailerButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const trailerUrl = this.dataset.trailer;
+                if (!trailerUrl) return;
+                
+                // Получаем ID видео из URL
+                let videoId = '';
+                if (trailerUrl.includes('youtube.com') || trailerUrl.includes('youtu.be')) {
+                    // Обработка YouTube URL
+                    if (trailerUrl.includes('youtube.com/watch?v=')) {
+                        videoId = trailerUrl.split('v=')[1];
+                    } else if (trailerUrl.includes('youtu.be/')) {
+                        videoId = trailerUrl.split('youtu.be/')[1];
+                    }
+                    
+                    if (videoId.includes('&')) {
+                        videoId = videoId.split('&')[0];
+                    }
+                    
+                    trailerFrame.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+                } else {
+                    // Если это другой сервис видео
+                    trailerFrame.src = trailerUrl;
+                }
+                
+                // Показываем модальное окно
+                const modal = new bootstrap.Modal(trailerModal);
+                modal.show();
+            });
+        });
+        
+        // Очищаем iframe при закрытии модального окна
+        trailerModal.addEventListener('hidden.bs.modal', function() {
+            trailerFrame.src = '';
+        });
+        
+        // Обработка добавления в список просмотра
+        document.querySelectorAll('.add-to-watchlist').forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const isUserAuthenticated = this.dataset.userAuthenticated === 'true';
+                if (!isUserAuthenticated) {
+                    window.location.href = '/accounts/login/?next=/movies/';
+                    return;
+                }
+                
+                const movieId = this.dataset.movieId;
+                
+                fetch('/accounts/api/watchlist/toggle/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        movie_id: movieId
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'added') {
+                        this.innerHTML = '<i class="fas fa-check"></i>';
+                    } else if (data.status === 'removed') {
+                        this.innerHTML = '<i class="fas fa-plus"></i>';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+        
+        // Функция для получения CSRF-токена
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    });
+</script>
+{% endblock %} 

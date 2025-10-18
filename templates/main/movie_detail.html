@@ -1,0 +1,508 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ movie.title }} - КиноМания{% endblock %}
+
+{% block content %}
+<!-- Уведомления -->
+<div id="alerts" class="container mt-4"></div>
+
+<!-- Детали фильма -->
+<section class="movie-detail py-5">
+    <div class="container">
+        <div class="row">
+            <!-- Постер фильма -->
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="movie-poster fade-in-up">
+                    <img src="{% if movie.poster %}{{ movie.poster.url }}{% else %}{% static 'img/default-poster.jpg' %}{% endif %}" alt="{{ movie.title }}" class="img-fluid">
+                </div>
+                <div class="mt-4 fade-in-up" style="transition-delay: 0.2s;">
+                    <button class="btn btn-danger btn-lg w-100 mb-3 add-to-watchlist" 
+                            data-movie-id="{{ movie.id }}" 
+                            data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+                        {% if movie in user_watchlist %}
+                        <i class="fas fa-check me-2"></i> В моём списке
+                        {% else %}
+                        <i class="fas fa-plus me-2"></i> Добавить в мой список
+                        {% endif %}
+                    </button>
+                    
+                    {% if movie.trailer_url or movie.trailer_video %}
+                    <button class="btn btn-outline-light btn-lg w-100 trailer-btn" 
+                            data-trailer="{% if movie.trailer_url %}{{ movie.trailer_url }}{% endif %}" 
+                            data-video="{% if movie.trailer_video %}{{ movie.trailer_video.url }}{% endif %}">
+                        <i class="fas fa-play me-2"></i> Смотреть трейлер
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Информация о фильме -->
+            <div class="col-md-8">
+                <h1 class="movie-title fade-in-up">{{ movie.title }}</h1>
+                {% if movie.original_title %}
+                <h2 class="h5 text-muted mb-3 fade-in-up" style="transition-delay: 0.1s;">{{ movie.original_title }}</h2>
+                {% endif %}
+                
+                <div class="movie-meta mb-4 fade-in-up" style="transition-delay: 0.2s;">
+                    <div class="d-flex align-items-center flex-wrap mb-3">
+                        <div class="me-4 mb-2">
+                            <i class="fas fa-star text-warning"></i>
+                            <span class="ms-1 fw-bold">{{ movie.rating|floatformat:1 }}</span>
+                        </div>
+                        <div class="me-4 mb-2">
+                            <i class="far fa-calendar-alt text-muted"></i>
+                            <span class="ms-1">{{ movie.release_date.year }}</span>
+                        </div>
+                        {% if movie.age_rating %}
+                        <div class="me-4 mb-2">
+                            <span class="badge bg-danger">{{ movie.age_rating }}+</span>
+                        </div>
+                        {% endif %}
+                        <div class="mb-2">
+                            <i class="far fa-clock text-muted"></i>
+                            <span class="ms-1">{{ movie.duration }} мин</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {% for genre in movie.genres.all %}
+                        <a href="{% url 'main:genre_detail' genre.slug %}" class="badge-genre text-decoration-none">
+                            {{ genre.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="movie-description mb-4 fade-in-up" style="transition-delay: 0.3s;">
+                    <h3 class="h5 mb-3">Описание</h3>
+                    <p>{{ movie.description }}</p>
+                </div>
+                
+                {% if movie.director %}
+                <div class="mb-4 fade-in-up" style="transition-delay: 0.4s;">
+                    <h3 class="h5 mb-3">Режиссер</h3>
+                    <div class="d-flex align-items-center">
+                        {% if movie.director.photo %}
+                        <img src="{{ movie.director.photo.url }}" alt="{{ movie.director.name }}" 
+                             class="rounded-circle" width="50" height="50" style="object-fit: cover;">
+                        {% else %}
+                        <div class="bg-gradient rounded-circle d-flex justify-content-center align-items-center" 
+                             style="width: 50px; height: 50px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        {% endif %}
+                        <a href="{% url 'main:director_detail' movie.director.id %}" class="ms-3 text-decoration-none">
+                            {{ movie.director.name }}
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if movie.actors.exists %}
+                <div class="fade-in-up" style="transition-delay: 0.5s;">
+                    <h3 class="h5 mb-3">В главных ролях</h3>
+                    <div class="row">
+                        {% for actor in movie.actors.all|slice:":6" %}
+                        <div class="col-6 col-md-4 mb-3">
+                            <div class="d-flex align-items-center">
+                                {% if actor.photo %}
+                                <img src="{{ actor.photo.url }}" alt="{{ actor.name }}" 
+                                     class="rounded-circle" width="40" height="40" style="object-fit: cover;">
+                                {% else %}
+                                <div class="bg-gradient rounded-circle d-flex justify-content-center align-items-center" 
+                                     style="width: 40px; height: 40px;">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                {% endif %}
+                                <a href="{% url 'main:actor_detail' actor.id %}" class="ms-2 text-decoration-none">
+                                    {{ actor.name }}
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if movie.actors.count > 6 %}
+                    <a href="#" class="btn btn-sm btn-outline-light mt-2">
+                        Показать всех актеров ({{ movie.actors.count }})
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Встроенный трейлер -->
+{% if movie.trailer_video or movie.trailer_url %}
+<section class="py-5 bg-darker trailer-section">
+    <div class="container">
+        <h2 class="mb-4 fade-in-up">Трейлер</h2>
+        {% if movie.trailer_video %}
+        <!-- Воспроизведение загруженного видеофайла -->
+        <div class="trailer-container fade-in-up">
+            <div class="ratio ratio-16x9 rounded-trailer shadow video-player-large">
+                <video id="localTrailer" controls preload="metadata" class="rounded-trailer" 
+                       poster="{% if movie.poster %}{{ movie.poster.url }}{% else %}{% static 'img/default-poster.jpg' %}{% endif %}">
+                    <source src="{{ movie.trailer_video.url }}" type="video/mp4">
+                    <source src="{{ movie.trailer_video.url }}" type="video/webm">
+                    Ваш браузер не поддерживает воспроизведение видео.
+                </video>
+            </div>
+        </div>
+        {% elif movie.trailer_url %}
+        <!-- Показываем ссылку на трейлер -->
+        <div class="text-center fade-in-up mb-4">
+            <a href="{{ movie.trailer_url }}" class="btn btn-danger btn-lg trailer-link" target="_blank">
+                <i class="fas fa-external-link-alt me-2"></i>Смотреть трейлер на YouTube
+            </a>
+            <div class="mt-3 text-muted small">
+                Трейлер откроется в новом окне на внешнем ресурсе
+            </div>
+        </div>
+        <!-- Также отображаем YouTube-плеер опционально -->
+        <div class="trailer-container fade-in-up mt-4">
+            <div class="ratio ratio-16x9 rounded-trailer shadow video-player-large">
+                <div id="youtubePlayer" data-trailer="{{ movie.trailer_url }}"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Похожие фильмы - с увеличенными карточками -->
+<section class="py-5 bg-darker">
+    <div class="container">
+        <h2 class="mb-4 fade-in-up">Похожие фильмы</h2>
+        <div class="movies-scroll-container" style="padding: 2rem 0;">
+            <div class="movies-scroll-track" id="similar-movies-track">
+                {% for similar_movie in similar_movies %}
+                <div class="movie-card-wrapper">
+                    <div class="movie-card fade-in" data-delay="{{ forloop.counter|add:'-1' }}">
+                        <a href="{% url 'main:movie_detail' similar_movie.slug %}">
+                            <div class="movie-card-play">
+                                <i class="fas fa-play"></i>
+                            </div>
+                            <img src="{% if similar_movie.poster %}{{ similar_movie.poster.url }}{% else %}{% static 'img/default-poster.jpg' %}{% endif %}" 
+                                 alt="{{ similar_movie.title }}" class="img-fluid">
+                            <div class="movie-card-overlay">
+                                <h5 class="movie-card-title text-truncate-2">{{ similar_movie.title }}</h5>
+                                <div class="movie-card-info">
+                                    <div class="d-flex justify-content-between">
+                                        <span>{{ similar_movie.release_date.year }}</span>
+                                        <span class="movie-card-rating">
+                                            <i class="fas fa-star"></i> {{ similar_movie.rating|floatformat:1 }}
+                                        </span>
+                                    </div>
+                                    {% if similar_movie.genres.all %}
+                                    <div class="movie-card-genres">
+                                        {% for genre in similar_movie.genres.all|slice:":2" %}
+                                        <span class="movie-card-genre">{{ genre.name }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                    <div class="movie-card-actions">
+                                        {% if similar_movie.trailer_url %}
+                                        <button class="movie-card-btn trailer-btn" data-trailer="{{ similar_movie.trailer_url }}">
+                                            <i class="fas fa-film"></i>
+                                        </button>
+                                        {% endif %}
+                                        <button class="movie-card-btn add-to-watchlist" 
+                                               data-movie-id="{{ similar_movie.id }}" 
+                                               data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+                                            {% if similar_movie in user_watchlist %}
+                                            <i class="fas fa-check"></i>
+                                            {% else %}
+                                            <i class="fas fa-plus"></i>
+                                            {% endif %}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <p class="text-center text-muted">Похожих фильмов не найдено</p>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="slider-controls fade-in-up">
+                <button class="slider-btn slider-prev" data-slider="similar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="slider-btn slider-next" data-slider="similar">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Отзывы - современный стиль -->
+<section class="py-5 reviews-section">
+    <div class="container">
+        <div class="reviews-header d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fade-in-up mb-0">Отзывы <span class="reviews-count">{{ movie.reviews.count }}</span></h2>
+            
+            <div class="reviews-filters fade-in-up">
+                <div class="btn-group">
+                    <button class="btn btn-outline-light btn-sm active" data-filter="all">Все</button>
+                    <button class="btn btn-outline-light btn-sm" data-filter="positive">Положительные</button>
+                    <button class="btn btn-outline-light btn-sm" data-filter="negative">Критические</button>
+                </div>
+            </div>
+        </div>
+        
+        {% if user.is_authenticated %}
+        <div class="review-form-container fade-in-up mb-5">
+            <div class="card bg-gradient review-form-card">
+                <div class="card-body p-4">
+                    <h3 class="h4 mb-4">Поделитесь своим мнением о фильме</h3>
+                    <form id="reviewForm" data-movie-id="{{ movie.id }}">
+                        <div class="mb-4 text-center">
+                            <div class="star-rating-container">
+                                <p class="mb-3">Ваша оценка:</p>
+                                <div class="star-rating">
+                                    {% for value in "12345" %}
+                                    <input type="radio" id="star{{ value }}" name="rating" value="{{ value }}" {% if value == '5' %}checked{% endif %}>
+                                    <label for="star{{ value }}" class="full-star">
+                                        <i class="fas fa-star"></i>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <div class="rating-text mt-2" id="ratingText">Отлично!</div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="reviewComment" class="form-label text-light">Ваш отзыв:</label>
+                            <textarea class="form-control review-textarea" id="reviewComment" rows="4" placeholder="Расскажите, что вам понравилось или не понравилось в фильме..." required></textarea>
+                            <div class="form-text text-light-50">Минимум 20 символов</div>
+                        </div>
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-danger btn-lg px-5 review-submit">
+                                <i class="fas fa-paper-plane me-2"></i>Отправить отзыв
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="auth-prompt fade-in-up mb-5">
+            <div class="card bg-gradient">
+                <div class="card-body p-4 text-center">
+                    <i class="fas fa-comment-alt fa-3x mb-3 text-danger"></i>
+                    <h3 class="h4 mb-3">Хотите оставить отзыв?</h3>
+                    <p class="mb-4">Поделитесь своим мнением о фильме "{{ movie.title }}" с другими пользователями</p>
+                    <a href="{% url 'accounts:login' %}?next={% url 'main:movie_detail' movie.slug %}" class="btn btn-danger btn-lg">
+                        <i class="fas fa-sign-in-alt me-2"></i>Войти для добавления отзыва
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="reviews-content">
+            <div class="reviews-stats mb-4 fade-in-up">
+                <div class="row align-items-center">
+                    <div class="col-md-3 text-center">
+                        <div class="average-rating">
+                            <span class="display-1 fw-bold">{{ movie.rating|floatformat:1 }}</span>
+                            <div class="d-flex justify-content-center">
+                                {% for i in "12345" %}
+                                {% if forloop.counter <= movie.rating|floatformat:0|add:"0" %}
+                                <i class="fas fa-star text-warning fa-lg"></i>
+                                {% elif forloop.counter <= movie.rating|floatformat:0|add:"0"|add:"1" and movie.rating|floatformat:1|slice:"-1:" != "0" %}
+                                <i class="fas fa-star-half-alt text-warning fa-lg"></i>
+                                {% else %}
+                                <i class="far fa-star text-warning fa-lg"></i>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                            <p class="text-muted mt-2">{{ movie.reviews.count }} отзывов</p>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="rating-distribution">
+                            {% for i in "54321" %}
+                            <div class="rating-bar d-flex align-items-center mb-2">
+                                <div class="rating-label me-2">{{ i }}</div>
+                                <div class="progress flex-grow-1" style="height: 10px;">
+                                    {% with rating_count=movie.reviews.all|dictsort:"rating"|dictsortreversed:"rating"|slice:forloop.counter0|length %}
+                                    {% if movie.reviews.count > 0 %}
+                                    <div class="progress-bar bg-danger" role="progressbar" 
+                                         style="width: {{ rating_count|divisibleby:movie.reviews.count|floatformat:0 }}%;" 
+                                         aria-valuenow="{{ rating_count }}" aria-valuemin="0" aria-valuemax="{{ movie.reviews.count }}"></div>
+                                    {% else %}
+                                    <div class="progress-bar bg-danger" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                    {% endif %}
+                                    {% endwith %}
+                                </div>
+                                <div class="rating-count ms-2">
+                                    {% with rating_count=movie.reviews.all|dictsort:"rating"|dictsortreversed:"rating"|slice:forloop.counter0|length %}
+                                    {{ rating_count }}
+                                    {% endwith %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="reviewsList" class="reviews-list">
+                {% for review in movie.reviews.all %}
+                <div class="review-card modern-card fade-in-up" data-rating="{{ review.rating }}" data-delay="{{ forloop.counter|add:2 }}">
+                    <div class="review-header d-flex justify-content-between align-items-start mb-3">
+                        <div class="review-user">
+                            {% if review.user.image %}
+                            <img src="{{ review.user.image.url }}" alt="{{ review.user.username }}" class="review-avatar">
+                            {% else %}
+                            <div class="review-avatar-placeholder">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            {% endif %}
+                            <div class="review-user-info">
+                                <h5 class="mb-0">{{ review.user.username }}</h5>
+                                <div class="review-meta d-flex align-items-center">
+                                    <small class="text-muted">{{ review.created_at|date:"d.m.Y" }}</small>
+                                    <span class="mx-2 text-muted">•</span>
+                                    <div class="review-rating-mini">
+                                        {% for i in "12345" %}
+                                        {% if forloop.counter <= review.rating %}
+                                        <i class="fas fa-star"></i>
+                                        {% else %}
+                                        <i class="far fa-star"></i>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-actions dropdown">
+                            <button class="btn btn-sm btn-icon" type="button" id="reviewAction{{ review.id }}" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="reviewAction{{ review.id }}">
+                                <li><a class="dropdown-item" href="#"><i class="fas fa-flag me-2"></i> Пожаловаться</a></li>
+                                {% if user == review.user %}
+                                <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash-alt me-2"></i> Удалить</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="review-content">
+                        <p>{{ review.comment }}</p>
+                    </div>
+                    
+                    <div class="review-footer d-flex justify-content-between align-items-center mt-3">
+                        <div class="review-reactions">
+                            <button class="btn btn-sm btn-outline-light reaction-btn">
+                                <i class="far fa-thumbs-up me-1"></i> Полезный
+                            </button>
+                        </div>
+                        <div class="review-date-full text-muted small">
+                            Добавлено: {{ review.created_at|date:"d.m.Y в H:i" }}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="no-reviews text-center py-5 fade-in-up">
+                    <div class="no-reviews-icon mb-3">
+                        <i class="far fa-comment-dots fa-4x text-muted"></i>
+                    </div>
+                    <h3 class="h4 mb-3">Будьте первым, кто оставит отзыв</h3>
+                    <p class="text-muted mb-4">Еще никто не поделился своим мнением о фильме "{{ movie.title }}"</p>
+                    {% if user.is_authenticated %}
+                    <button class="btn btn-outline-light btn-lg" id="writeFirstReview">
+                        <i class="fas fa-pen me-2"></i>Написать первый отзыв
+                    </button>
+                    {% else %}
+                    <a href="{% url 'accounts:login' %}?next={% url 'main:movie_detail' movie.slug %}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-sign-in-alt me-2"></i>Войти для добавления отзыва
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            {% if movie.reviews.count > 5 %}
+            <div class="text-center mt-4 fade-in-up">
+                <button class="btn btn-outline-light btn-lg load-more-reviews">
+                    <i class="fas fa-sync me-2"></i>Загрузить еще отзывы
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Модальное окно для трейлера -->
+<div class="modal fade" id="trailerModal" tabindex="-1" aria-labelledby="trailerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="trailerModalLabel">Трейлер фильма "{{ movie.title }}"</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="ratio ratio-16x9">
+                    <iframe id="trailerFrame" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Подключение YouTube API -->
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+    // Инициализация YouTube плеера
+    var player;
+    function onYouTubeIframeAPIReady() {
+        const youtubePlayer = document.getElementById('youtubePlayer');
+        if (youtubePlayer) {
+            const trailerUrl = youtubePlayer.dataset.trailer;
+            if (trailerUrl) {
+                const videoId = getYoutubeIdFromUrl(trailerUrl);
+                if (videoId) {
+                    player = new YT.Player('youtubePlayer', {
+                        videoId: videoId,
+                        playerVars: {
+                            'autoplay': 0,
+                            'controls': 1,
+                            'modestbranding': 1,
+                            'rel': 0,
+                            'showinfo': 0
+                        },
+                        events: {
+                            'onReady': onPlayerReady
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    function onPlayerReady(event) {
+        // Плеер готов к использованию
+        const playerElement = document.getElementById('youtubePlayer');
+        if (playerElement) {
+            playerElement.classList.add('ready');
+        }
+    }
+
+    function getYoutubeIdFromUrl(url) {
+        const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+        const match = url.match(regExp);
+        return (match && match[7].length === 11) ? match[7] : false;
+    }
+</script>
+{% endblock %} 

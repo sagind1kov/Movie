@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}КиноМания - Режиссеры{% endblock %}
+
+{% block content %}
+<!-- Hero секция -->
+<section class="hero" style="background-image: url('{% static 'img/directors-hero.jpg' %}');">
+    <div class="container hero-content">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="fade-in-up">
+                    <h1>Режиссеры</h1>
+                    <p class="lead mb-4">Откройте для себя талантливых режиссеров и их выдающиеся работы</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Список режиссеров -->
+<section class="container py-5">
+    <div class="row g-4">
+        {% for director in directors %}
+        <div class="col-md-3 fade-in-up" data-delay="{{ forloop.counter|add:'-1' }}">
+            <div class="card h-100 bg-gradient">
+                <div class="director-card">
+                    {% if director.photo %}
+                        <img src="{{ director.photo.url }}" class="card-img-top" alt="{{ director.name }}">
+                    {% else %}
+                        <img src="{% static 'images/default_director.jpg' %}" class="card-img-top" alt="{{ director.name }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">{{ director.name }}</h5>
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-film me-2"></i>
+                            {{ director.movies_count }} фильмов
+                        </p>
+                        {% if director.bio %}
+                            <p class="card-text small text-truncate-3">{{ director.bio }}</p>
+                        {% endif %}
+                        <a href="{% url 'main:director_detail' director.id %}" class="btn btn-danger mt-3">
+                            Подробнее
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                Режиссеры пока не добавлены
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Пагинация -->
+    {% if is_paginated %}
+    <div class="pagination justify-content-center mt-5">
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1">&laquo; Первая</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Предыдущая</a>
+                </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Следующая</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Последняя &raquo;</a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .director-card {
+        transition: transform 0.3s ease;
+    }
+    .director-card:hover {
+        transform: translateY(-5px);
+    }
+    .director-card img {
+        height: 300px;
+        object-fit: cover;
+    }
+    .text-truncate-3 {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация появления карточек
+        const cards = document.querySelectorAll('.fade-in-up');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const delay = entry.target.dataset.delay || 0;
+                    setTimeout(() => {
+                        entry.target.classList.add('show');
+                    }, delay * 100);
+                }
+            });
+        });
+
+        cards.forEach(card => observer.observe(card));
+    });
+</script>
+{% endblock %}

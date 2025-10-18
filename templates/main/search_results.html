@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Поиск - {{ query }}{% endblock %}
+
+{% block content %}
+<!-- Hero секция -->
+<section class="hero" style="background-image: url('{% static 'img/search-hero.jpg' %}');">
+    <div class="container hero-content">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="fade-in-up">
+                    <h1>Результаты поиска</h1>
+                    <p class="lead mb-4">По запросу: "{{ query }}"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+    <!-- Фильмы -->
+    {% if movies %}
+    <section class="mb-5 fade-in-up">
+        <h2 class="mb-4">Найденные фильмы</h2>
+        <div class="row g-4">
+            {% for movie in movies %}
+            <div class="col-md-3">
+                <div class="movie-card">
+                    {% if movie.poster %}
+                        <img src="{{ movie.poster.url }}" class="img-fluid" alt="{{ movie.title }}">
+                    {% else %}
+                        <img src="{% static 'images/default_movie.jpg' %}" class="img-fluid" alt="{{ movie.title }}">
+                    {% endif %}
+                    <div class="movie-card-overlay">
+                        <h3 class="movie-card-title">{{ movie.title }}</h3>
+                        <div class="movie-card-info">
+                            <div class="movie-card-rating">
+                                <i class="fas fa-star"></i>
+                                {{ movie.rating|floatformat:1 }}
+                            </div>
+                            <p class="mb-2">{{ movie.release_date.year }}</p>
+                            <div class="movie-card-genres">
+                                {% for genre in movie.genres.all %}
+                                    <span class="movie-card-genre">{{ genre.name }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="movie-card-actions">
+                                <a href="{% url 'main:movie_detail' movie.slug %}" class="btn btn-danger">
+                                    Подробнее
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Актеры -->
+    {% if actors %}
+    <section class="mb-5 fade-in-up" data-delay="1">
+        <h2 class="mb-4">Найденные актеры</h2>
+        <div class="row g-4">
+            {% for actor in actors %}
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        {% if actor.photo %}
+                            <img src="{{ actor.photo.url }}" class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="{{ actor.name }}">
+                        {% else %}
+                            <img src="{% static 'images/default_actor.jpg' %}" class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="{{ actor.name }}">
+                        {% endif %}
+                        <h5 class="card-title mb-3">{{ actor.name }}</h5>
+                        {% if actor.movies.count %}
+                            <p class="text-muted mb-3">Фильмов: {{ actor.movies.count }}</p>
+                        {% endif %}
+                        <a href="{% url 'main:actor_detail' actor.id %}" class="btn btn-outline-danger">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Режиссеры -->
+    {% if directors %}
+    <section class="mb-5 fade-in-up" data-delay="2">
+        <h2 class="mb-4">Найденные режиссеры</h2>
+        <div class="row g-4">
+            {% for director in directors %}
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        {% if director.photo %}
+                            <img src="{{ director.photo.url }}" class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="{{ director.name }}">
+                        {% else %}
+                            <img src="{% static 'images/default_director.jpg' %}" class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="{{ director.name }}">
+                        {% endif %}
+                        <h5 class="card-title mb-3">{{ director.name }}</h5>
+                        {% if director.movies.count %}
+                            <p class="text-muted mb-3">Фильмов: {{ director.movies.count }}</p>
+                        {% endif %}
+                        <a href="{% url 'main:director_detail' director.id %}" class="btn btn-outline-danger">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Если ничего не найдено -->
+    {% if not movies and not actors and not directors %}
+    <div class="text-center py-5 fade-in-up">
+        <i class="fas fa-search fa-4x mb-4 text-muted"></i>
+        <h3>По вашему запросу ничего не найдено</h3>
+        <p class="text-muted">Попробуйте изменить параметры поиска</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация появления элементов
+        const fadeElements = document.querySelectorAll('.fade-in-up');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const delay = entry.target.dataset.delay || 0;
+                    setTimeout(() => {
+                        entry.target.classList.add('show');
+                    }, delay * 200);
+                }
+            });
+        });
+
+        fadeElements.forEach(element => observer.observe(element));
+    });
+</script>
+{% endblock %}

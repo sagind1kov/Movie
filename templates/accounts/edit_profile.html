@@ -1,0 +1,365 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Редактирование профиля - КиноМания{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card bg-dark text-white shadow rounded-4 fade-in-up">
+                    <div class="card-header bg-transparent p-4 border-bottom border-secondary">
+                        <h2 class="h3 mb-0">
+                            <i class="fas fa-user-edit me-2"></i>Редактирование профиля
+                        </h2>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-4">
+                            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+                        
+                        <form method="post" action="{% url 'accounts:edit_profile' %}" enctype="multipart/form-data" class="edit-profile-form">
+                            {% csrf_token %}
+                            
+                            <div class="row mb-4">
+                                <div class="col-lg-6 text-center mb-4 mb-lg-0">
+                                    <!-- Предпросмотр фото профиля -->
+                                    <div class="image-preview-container">
+                                        <div class="image-preview-wrapper mb-3">
+                                            <div class="image-preview">
+                                                {% if user.image %}
+                                                <img id="preview-image" src="{{ user.image.url }}" alt="{{ user.username }}">
+                                                {% else %}
+                                                <div class="image-placeholder">
+                                                    <i class="fas fa-user fa-3x mb-2"></i>
+                                                    <p>Нет фотографии</p>
+                                                </div>
+                                                <img id="preview-image" src="" alt="Предпросмотр" style="display: none;">
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="custom-file-upload">
+                                            <label for="{{ form.image.id_for_label }}" class="file-upload-btn btn btn-outline-light">
+                                                <i class="fas fa-camera me-2"></i>Загрузить фото
+                                            </label>
+                                            {{ form.image }}
+                                        </div>
+                                        <div id="file-name" class="form-text text-center mt-2">
+                                            {% if user.image %}
+                                            Текущее фото: {{ user.image.name|cut:"users/" }}
+                                            {% else %}
+                                            Фото не выбрано
+                                            {% endif %}
+                                        </div>
+                                        {% if form.image.errors %}
+                                        <div class="text-danger mt-2 small">
+                                            {{ form.image.errors }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="col-lg-6">
+                                    <!-- Основная информация профиля -->
+                                    <div class="mb-3">
+                                        <label for="{{ form.username.id_for_label }}" class="form-label">Имя пользователя</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-user"></i>
+                                            </span>
+                                            {{ form.username }}
+                                        </div>
+                                        <div class="form-text">Имя пользователя нельзя изменить</div>
+                                        {% if form.username.errors %}
+                                        <div class="text-danger mt-2 small">
+                                            {{ form.username.errors }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="{{ form.email.id_for_label }}" class="form-label">Email</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-envelope"></i>
+                                            </span>
+                                            {{ form.email }}
+                                        </div>
+                                        {% if form.email.errors %}
+                                        <div class="text-danger mt-2 small">
+                                            {{ form.email.errors }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="{{ form.phone.id_for_label }}" class="form-label">Телефон</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-phone"></i>
+                                            </span>
+                                            {{ form.phone }}
+                                        </div>
+                                        <div class="form-text">Формат: +7ХХХХХХХХХХ</div>
+                                        {% if form.phone.errors %}
+                                        <div class="text-danger mt-2 small">
+                                            {{ form.phone.errors }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.first_name.id_for_label }}" class="form-label">Имя</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-id-card"></i>
+                                        </span>
+                                        {{ form.first_name }}
+                                    </div>
+                                    {% if form.first_name.errors %}
+                                    <div class="text-danger mt-2 small">
+                                        {{ form.first_name.errors }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.last_name.id_for_label }}" class="form-label">Фамилия</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-id-card"></i>
+                                        </span>
+                                        {{ form.last_name }}
+                                    </div>
+                                    {% if form.last_name.errors %}
+                                    <div class="text-danger mt-2 small">
+                                        {{ form.last_name.errors }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.birth_date.id_for_label }}" class="form-label">Дата рождения</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-birthday-cake"></i>
+                                        </span>
+                                        {{ form.birth_date }}
+                                    </div>
+                                    {% if form.birth_date.errors %}
+                                    <div class="text-danger mt-2 small">
+                                        {{ form.birth_date.errors }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Пол</label>
+                                    <div class="gender-selector d-flex">
+                                        <div class="gender-btn-container flex-grow-1 me-2">
+                                            <input type="radio" name="gender" id="gender_male" value="male" class="gender-input" {% if user.gender == 'male' %}checked{% endif %}>
+                                            <label for="gender_male" class="gender-btn btn btn-outline-light w-100">
+                                                <i class="fas fa-mars me-2"></i>Мужской
+                                            </label>
+                                        </div>
+                                        <div class="gender-btn-container flex-grow-1">
+                                            <input type="radio" name="gender" id="gender_female" value="female" class="gender-input" {% if user.gender == 'female' %}checked{% endif %}>
+                                            <label for="gender_female" class="gender-btn btn btn-outline-light w-100">
+                                                <i class="fas fa-venus me-2"></i>Женский
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% if form.gender.errors %}
+                                    <div class="text-danger mt-2 small">
+                                        {{ form.gender.errors }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-flex">
+                                <a href="{% url 'accounts:profile' %}" class="btn btn-outline-light me-2">
+                                    <i class="fas fa-arrow-left me-2"></i>Вернуться в профиль
+                                </a>
+                                <button type="submit" class="btn btn-danger flex-grow-1">
+                                    <i class="fas fa-save me-2"></i>Сохранить изменения
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<style>
+    /* Стили для кнопок выбора пола */
+    .gender-selector {
+        width: 100%;
+    }
+    
+    .gender-input {
+        display: none;
+    }
+    
+    .gender-btn {
+        padding: 10px;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+    
+    .gender-input:checked + .gender-btn {
+        background-color: var(--primary-color);
+        color: white;
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        border-color: var(--primary-color);
+    }
+    
+    /* Стили для предпросмотра фотографии */
+    .image-preview-container {
+        text-align: center;
+    }
+    
+    .image-preview-wrapper {
+        display: flex;
+        justify-content: center;
+    }
+    
+    .image-preview {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        overflow: hidden;
+        border: 3px solid rgba(255, 255, 255, 0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .image-preview:hover {
+        border-color: var(--primary-color);
+        transform: scale(1.05);
+    }
+    
+    .image-placeholder {
+        color: rgba(255, 255, 255, 0.7);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+    
+    .image-placeholder p {
+        margin: 0;
+        font-size: 0.9rem;
+    }
+    
+    #preview-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .file-upload-btn {
+        padding: 10px;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .file-upload-btn:hover {
+        background-color: var(--primary-color);
+        color: white;
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        border-color: var(--primary-color);
+    }
+    
+    /* Скрытый input для файла */
+    #id_image {
+        display: none;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация формы при загрузке
+        const formAuth = document.querySelector('.card');
+        if (formAuth) {
+            setTimeout(() => {
+                formAuth.classList.add('form-loaded');
+            }, 100);
+        }
+        
+        // Предпросмотр изображения
+        const fileInput = document.getElementById('id_image');
+        const fileNameDisplay = document.getElementById('file-name');
+        const previewImage = document.getElementById('preview-image');
+        const imagePlaceholder = document.querySelector('.image-placeholder');
+        
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const file = this.files[0];
+                    
+                    // Обновление отображения имени файла
+                    fileNameDisplay.textContent = 'Выбрано: ' + file.name;
+                    
+                    // Предпросмотр
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewImage.src = e.target.result;
+                        previewImage.style.display = 'block';
+                        if (imagePlaceholder) {
+                            imagePlaceholder.style.display = 'none';
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    fileNameDisplay.textContent = 'Фото не выбрано';
+                    previewImage.style.display = 'none';
+                    if (imagePlaceholder) {
+                        imagePlaceholder.style.display = 'flex';
+                    }
+                }
+            });
+        }
+        
+        // Валидация телефона
+        const phoneInput = document.getElementById('id_phone');
+        if (phoneInput) {
+            phoneInput.addEventListener('input', function() {
+                const phonePattern = /^[\+]?[0-9]{11,15}$/;
+                const phoneValue = this.value.trim();
+                
+                if (!phonePattern.test(phoneValue)) {
+                    this.classList.add('is-invalid');
+                    this.classList.remove('is-valid');
+                } else {
+                    this.classList.add('is-valid');
+                    this.classList.remove('is-invalid');
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %} 

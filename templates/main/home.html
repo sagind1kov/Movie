@@ -1,0 +1,254 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}КиноМания - Бесплатные фильмы без подписки{% endblock %}
+
+{% block content %}
+<!-- Hero секция с популярным фильмом -->
+<section class="hero" {% if featured_movie.poster %}style="background-image: url('{{ featured_movie.poster.url }}');"{% else %}style="background-image: url('{% static 'img/default-hero.jpg' %}');"{% endif %}>
+    <div class="container hero-content">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="fade-in-up">
+                    <h1>{{ featured_movie.title }}</h1>
+                    <div class="d-flex align-items-center mb-3">
+                        <span class="me-3">
+                            <i class="fas fa-star text-warning"></i> 
+                            <span class="ms-1">{{ featured_movie.rating|floatformat:1 }}</span>
+                        </span>
+                        <span class="me-3">{{ featured_movie.release_date.year }}</span>
+                        <span class="badge bg-danger me-2">{{ featured_movie.age_rating }}+</span>
+                        <span>{{ featured_movie.duration }} мин.</span>
+                    </div>
+                    <p class="lead mb-4">{{ featured_movie.description|truncatewords:50 }}</p>
+                    <div class="d-flex flex-wrap">
+                        <a href="{% url 'main:movie_detail' featured_movie.slug %}" class="btn btn-danger me-3 mb-2">
+                            <i class="fas fa-play me-2"></i>Смотреть
+                        </a>
+                        <button class="btn btn-outline-light me-3 mb-2 trailer-btn" data-trailer="{{ featured_movie.trailer_url }}">
+                            <i class="fas fa-film me-2"></i>Трейлер
+                        </button>
+                        <button class="btn btn-outline-light mb-2 add-to-watchlist" 
+                                data-movie-id="{{ featured_movie.id }}" 
+                                data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+                            {% if featured_movie in user_watchlist %}
+                            <i class="fas fa-check me-2"></i>В моём списке
+                            {% else %}
+                            <i class="fas fa-plus me-2"></i>Добавить в мой список
+                            {% endif %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Недавно добавленные фильмы -->
+<section class="movie-slider container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fade-in-up mb-0">Недавно добавленные</h2>
+        <div class="slider-controls fade-in-up">
+            <button class="slider-btn slider-prev" data-slider="recent">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="slider-btn slider-next" data-slider="recent">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    <div class="movies-scroll-container">
+        <div class="movies-scroll-track" id="recent-movies-track">
+            {% for movie in recent_movies %}
+            <div class="movie-card-wrapper">
+                <div class="movie-card fade-in" data-delay="{{ forloop.counter|add:'-1' }}">
+                    <a href="{% url 'main:movie_detail' movie.slug %}">
+                        <div class="movie-card-play">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <img src="{% if movie.poster %}{{ movie.poster.url }}{% else %}{% static 'img/default-poster.jpg' %}{% endif %}" 
+                             alt="{{ movie.title }}" class="img-fluid">
+                        <div class="movie-card-overlay">
+                            <h5 class="movie-card-title text-truncate-2">{{ movie.title }}</h5>
+                            <div class="movie-card-info">
+                                <div class="d-flex justify-content-between">
+                                    <span>{{ movie.release_date.year }}</span>
+                                    <span class="movie-card-rating">
+                                        <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                                    </span>
+                                </div>
+                                {% if movie.genres.all %}
+                                <div class="movie-card-genres">
+                                    {% for genre in movie.genres.all|slice:":2" %}
+                                    <span class="movie-card-genre">{{ genre.name }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <div class="movie-card-actions">
+                                    <button class="movie-card-btn trailer-btn" data-trailer="{{ movie.trailer_url }}">
+                                        <i class="fas fa-film"></i>
+                                    </button>
+                                    <button class="movie-card-btn add-to-watchlist" 
+                                           data-movie-id="{{ movie.id }}" 
+                                           data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+                                        {% if movie in user_watchlist %}
+                                        <i class="fas fa-check"></i>
+                                        {% else %}
+                                        <i class="fas fa-plus"></i>
+                                        {% endif %}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <p class="text-center text-muted">Фильмы пока не добавлены</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Популярные фильмы -->
+<section class="movie-slider container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fade-in-up mb-0">Популярные фильмы</h2>
+        <div class="slider-controls fade-in-up">
+            <button class="slider-btn slider-prev" data-slider="popular">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="slider-btn slider-next" data-slider="popular">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    <div class="movies-scroll-container">
+        <div class="movies-scroll-track" id="popular-movies-track">
+            {% for movie in popular_movies %}
+            <div class="movie-card-wrapper">
+                <div class="movie-card fade-in" data-delay="{{ forloop.counter|add:'-1' }}">
+                    <a href="{% url 'main:movie_detail' movie.slug %}">
+                        <div class="movie-card-play">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <img src="{% if movie.poster %}{{ movie.poster.url }}{% else %}{% static 'img/default-poster.jpg' %}{% endif %}" 
+                             alt="{{ movie.title }}" class="img-fluid">
+                        <div class="movie-card-overlay">
+                            <h5 class="movie-card-title text-truncate-2">{{ movie.title }}</h5>
+                            <div class="movie-card-info">
+                                <div class="d-flex justify-content-between">
+                                    <span>{{ movie.release_date.year }}</span>
+                                    <span class="movie-card-rating">
+                                        <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                                    </span>
+                                </div>
+                                {% if movie.genres.all %}
+                                <div class="movie-card-genres">
+                                    {% for genre in movie.genres.all|slice:":2" %}
+                                    <span class="movie-card-genre">{{ genre.name }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <div class="movie-card-actions">
+                                    <button class="movie-card-btn trailer-btn" data-trailer="{{ movie.trailer_url }}">
+                                        <i class="fas fa-film"></i>
+                                    </button>
+                                    <button class="movie-card-btn add-to-watchlist" 
+                                           data-movie-id="{{ movie.id }}" 
+                                           data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+                                        {% if movie in user_watchlist %}
+                                        <i class="fas fa-check"></i>
+                                        {% else %}
+                                        <i class="fas fa-plus"></i>
+                                        {% endif %}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <p class="text-center text-muted">Фильмы пока не добавлены</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Популярные жанры -->
+<section class="container py-5">
+    <h2 class="fade-in-up">Популярные жанры</h2>
+    <div class="row g-4">
+        {% for genre in genres %}
+        <div class="col-6 col-md-3 fade-in-up" data-delay="{{ forloop.counter|add:'-1' }}">
+            <a href="{% url 'main:genre_detail' genre.slug %}" class="text-decoration-none">
+                <div class="card bg-gradient h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-film fa-3x mb-3 text-danger"></i>
+                        <h4 class="card-title">{{ genre.name }}</h4>
+                        <p class="text-muted">{{ genre.movies_count }} фильмов</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Почему КиноМания -->
+<section class="container py-5">
+    <h2 class="text-center mb-5 fade-in-up">Почему выбирают КиноМанию</h2>
+    <div class="row g-4">
+        <div class="col-md-4 fade-in-up">
+            <div class="card h-100 bg-gradient">
+                <div class="card-body text-center p-4">
+                    <i class="fas fa-ban fa-3x mb-3 text-danger"></i>
+                    <h4 class="card-title">Без подписки</h4>
+                    <p class="card-text">Наш сервис полностью бесплатный, вам не нужно платить за просмотр фильмов.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 fade-in-up" data-delay="1">
+            <div class="card h-100 bg-gradient">
+                <div class="card-body text-center p-4">
+                    <i class="fas fa-film fa-3x mb-3 text-danger"></i>
+                    <h4 class="card-title">Огромная коллекция</h4>
+                    <p class="card-text">Тысячи фильмов всех жанров и направлений, новинки и классика кино.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 fade-in-up" data-delay="2">
+            <div class="card h-100 bg-gradient">
+                <div class="card-body text-center p-4">
+                    <i class="fas fa-mobile-alt fa-3x mb-3 text-danger"></i>
+                    <h4 class="card-title">Смотрите везде</h4>
+                    <p class="card-text">Доступ к сервису с любого устройства: смартфона, планшета или компьютера.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Модальное окно для трейлера -->
+<div class="modal fade" id="trailerModal" tabindex="-1" aria-labelledby="trailerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="trailerModalLabel">Трейлер фильма</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="ratio ratio-16x9">
+                    <iframe id="trailerFrame" src="" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

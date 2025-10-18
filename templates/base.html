@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="КиноМания - бесплатный сервис для просмотра фильмов без подписки">
+    <title>{% block title %}КиноМания - смотрите фильмы бесплатно{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Фон страницы -->
+    <div class="page-bg"></div>
+    
+    <!-- Шапка сайта -->
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container">
+                <a class="navbar-brand" href="{% url 'main:home' %}">
+                    <h1 class="m-0">КиноМания</h1>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'main:home' %}">Главная</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if '/movies/' in request.path and not '/genres/' in request.path %}active{% endif %}" href="{% url 'main:movies' %}">Фильмы</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if '/genres/' in request.path %}active{% endif %}" href="{% url 'main:genres' %}">Жанры</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if '/actors/' in request.path %}active{% endif %}" href="{% url 'main:actors' %}">Актеры</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if '/directors/' in request.path %}active{% endif %}" href="{% url 'main:directors' %}">Режиссеры</a>
+                        </li>
+                    </ul>
+                    <form action="{% url 'main:search' %}" method="GET" class="search-form">
+                        <input type="text" name="q" placeholder="Поиск...">
+                        <button type="submit"><i class="fas fa-search"></i></button>
+                    </form>
+                    <div class="dropdown" style="margin-left: 20px;">
+                        {% if user.is_authenticated %}
+                            <button class="btn btn-outline-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                {% if user.image %}
+                                    <img src="{{ user.image.url }}" alt="{{ user.username }}" class="rounded-circle me-1" width="30" height="30" style="object-fit: cover;">
+                                {% else %}
+                                    <i class="fas fa-user-circle me-1"></i>
+                                {% endif %}
+                                {{ user.username }}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fas fa-user me-2"></i>Профиль</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:watchlist' %}"><i class="fas fa-list me-2"></i>Мой список</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:logout' %}"><i class="fas fa-sign-out-alt me-2"></i>Выйти</a></li>
+                            </ul>
+                        {% else %}
+                            <button class="btn btn-outline-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1"></i> Войти
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'accounts:login' %}"><i class="fas fa-sign-in-alt me-2"></i>Вход</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:register' %}"><i class="fas fa-user-plus me-2"></i>Регистрация</a></li>
+                            </ul>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    
+    <!-- Контейнер для уведомлений -->
+    <div id="alerts" class="container" style="position: fixed; top: 80px; right: 20px; max-width: 400px; z-index: 1050;">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+    
+    <!-- Основное содержимое -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Подвал сайта -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h5 class="mb-3">О нас</h5>
+                    <p>КиноМания - бесплатный сервис для просмотра фильмов без подписки. Мы предлагаем широкий выбор фильмов различных жанров и направлений.</p>
+                </div>
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h5 class="mb-3">Контакты</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-envelope me-2"></i>info@kinomania.ru</li>
+                        <li class="mb-2"><i class="fas fa-phone me-2"></i>+7 (900) 123-45-67</li>
+                        <li><i class="fas fa-map-marker-alt me-2"></i>г. Москва, ул. Киношная, 123</li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="mb-3">Мы в соцсетях</h5>
+                    <div class="social-links">
+                        <a href="#" class="text-light me-3"><i class="fab fa-vk fa-2x"></i></a>
+                        <a href="#" class="text-light me-3"><i class="fab fa-telegram fa-2x"></i></a>
+                        <a href="#" class="text-light me-3"><i class="fab fa-youtube fa-2x"></i></a>
+                        <a href="#" class="text-light"><i class="fab fa-instagram fa-2x"></i></a>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-4">
+            <div class="row">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <p class="mb-0">&copy; {% now "Y" %} КиноМания. Все права защищены.</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a href="#" class="text-muted me-3">Пользовательское соглашение</a>
+                    <a href="#" class="text-muted">Политика конфиденциальности</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Дополнительный скрипт для выпадающих меню -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Фикс для дропдаун-меню в Bootstrap
+            const dropdownFix = () => {
+                // Удаляем все существующие стили Popper.js, которые могут мешать
+                document.querySelectorAll('.dropdown-menu[data-bs-popper]').forEach(menu => {
+                    menu.removeAttribute('data-bs-popper');
+                    menu.style.position = 'absolute';
+                    menu.style.inset = 'auto';
+                    menu.style.transform = 'none';
+                    menu.style.zIndex = '9999';
+                });
+                
+                // Установка на все дропдауны максимального z-index при открытии
+                document.querySelectorAll('.dropdown').forEach(dropdown => {
+                    const toggle = dropdown.querySelector('[data-bs-toggle="dropdown"]');
+                    if (toggle) {
+                        toggle.addEventListener('click', function() {
+                            setTimeout(() => {
+                                const menu = dropdown.querySelector('.dropdown-menu');
+                                if (menu && menu.classList.contains('show')) {
+                                    document.body.appendChild(menu);
+                                    menu.style.zIndex = '9999';
+                                    menu.style.position = 'fixed';
+                                    
+                                    const rect = toggle.getBoundingClientRect();
+                                    menu.style.top = (rect.bottom + 5) + 'px';
+                                    
+                                    if (menu.classList.contains('dropdown-menu-end')) {
+                                        menu.style.right = (window.innerWidth - rect.right) + 'px';
+                                        menu.style.left = 'auto';
+                                    } else {
+                                        menu.style.left = rect.left + 'px';
+                                        menu.style.right = 'auto';
+                                    }
+                                }
+                            }, 0);
+                        });
+                    }
+                });
+            };
+            
+            // Запускаем фикс и добавляем его к событию изменения размера окна
+            dropdownFix();
+            window.addEventListener('resize', dropdownFix);
+        });
+    </script>
+</body>
+</html>

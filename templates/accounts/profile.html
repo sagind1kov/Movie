@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Профиль - КиноМания{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        {% if messages %}
+        <div class="row mb-4">
+            <div class="col-12">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="row">
+            <!-- Левая колонка - информация о пользователе -->
+            <div class="col-lg-4 mb-4">
+                <div class="card bg-dark text-white shadow rounded-4 fade-in-up">
+                    <div class="card-body p-4">
+                        <div class="text-center mb-4">
+                            {% if user.image %}
+                            <div class="profile-avatar mx-auto mb-3">
+                                <img src="{{ user.image.url }}" alt="{{ user.username }}" class="rounded-circle img-fluid">
+                            </div>
+                            {% else %}
+                            <div class="profile-avatar mx-auto mb-3 d-flex align-items-center justify-content-center bg-secondary">
+                                <i class="fas fa-user fa-3x text-white"></i>
+                            </div>
+                            {% endif %}
+                            
+                            <h3 class="card-title mb-1">{{ user.get_full_name|default:user.username }}</h3>
+                            <p class="text-muted mb-3">@{{ user.username }}</p>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-light">
+                                    <i class="fas fa-user-edit me-2"></i>Редактировать профиль
+                                </a>
+                                <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-light">
+                                    <i class="fas fa-key me-2"></i>Изменить пароль
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <div class="profile-details p-3 mb-3 rounded-3 bg-darker">
+                            <h5 class="border-bottom pb-2 mb-3"><i class="fas fa-info-circle me-2"></i>Личная информация</h5>
+                            <div class="mb-3">
+                                <p class="mb-1 text-muted">Email:</p>
+                                <p class="mb-0"><i class="fas fa-envelope me-2"></i>{{ user.email|default:"Не указан" }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <p class="mb-1 text-muted">Телефон:</p>
+                                <p class="mb-0"><i class="fas fa-phone me-2"></i>{{ user.phone|default:"Не указан" }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <p class="mb-1 text-muted">Пол:</p>
+                                <p class="mb-0">
+                                    {% if user.gender == 'male' %}
+                                    <i class="fas fa-mars me-2"></i>Мужской
+                                    {% elif user.gender == 'female' %}
+                                    <i class="fas fa-venus me-2"></i>Женский
+                                    {% else %}
+                                    <i class="fas fa-genderless me-2"></i>Не указан
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="mb-0">
+                                <p class="mb-1 text-muted">Дата рождения:</p>
+                                <p class="mb-0"><i class="fas fa-birthday-cake me-2"></i>{{ user.birth_date|date:"d.m.Y"|default:"Не указана" }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="profile-stats p-3 rounded-3 bg-darker">
+                            <h5 class="border-bottom pb-2 mb-3"><i class="fas fa-chart-bar me-2"></i>Статистика</h5>
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <h4 class="mb-0">{{ user_watchlist.count }}</h4>
+                                    <p class="text-muted small">В списке</p>
+                                </div>
+                                <div class="col-4">
+                                    <h4 class="mb-0">{{ watched_movies.count }}</h4>
+                                    <p class="text-muted small">Просмотрено</p>
+                                </div>
+                                <div class="col-4">
+                                    <h4 class="mb-0">{{ user_reviews.count }}</h4>
+                                    <p class="text-muted small">Отзывов</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Правая колонка - контент -->
+            <div class="col-lg-8">
+                <!-- Недавние фильмы -->
+                <div class="card bg-dark text-white shadow rounded-4 mb-4 fade-in-up" style="transition-delay: 0.1s;">
+                    <div class="card-header bg-transparent border-bottom-0 p-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0"><i class="fas fa-film me-2"></i>Недавно добавленные фильмы</h4>
+                            <a href="{% url 'accounts:watchlist' %}" class="btn btn-sm btn-outline-light">
+                                <i class="fas fa-list me-1"></i>Весь список
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if recent_watchlist %}
+                        <div class="row">
+                            {% for item in recent_watchlist %}
+                            <div class="col-md-3 col-sm-6 mb-4">
+                                <div class="movie-card">
+                                    <a href="{% url 'main:movie_detail' item.movie.id %}">
+                                        <img src="{{ item.movie.poster.url }}" alt="{{ item.movie.title }}" class="img-fluid rounded-3">
+                                        <div class="movie-card-overlay rounded-3">
+                                            <div class="movie-card-title">{{ item.movie.title }}</div>
+                                            <div class="movie-card-rating">
+                                                <i class="fas fa-star"></i> {{ item.movie.rating|floatformat:1 }}
+                                            </div>
+                                            {% if item.watched %}
+                                            <span class="badge bg-success position-absolute" style="top: 10px; right: 10px;">
+                                                <i class="fas fa-check me-1"></i>Просмотрено
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-film fa-3x mb-3 text-muted"></i>
+                            <p>Ваш список фильмов пуст</p>
+                            <a href="{% url 'main:movies' %}" class="btn btn-danger mt-3">
+                                <i class="fas fa-search me-2"></i>Найти фильмы
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Отзывы пользователя -->
+                <div class="card bg-dark text-white shadow rounded-4 fade-in-up" style="transition-delay: 0.2s;">
+                    <div class="card-header bg-transparent border-bottom-0 p-4">
+                        <h4 class="mb-0"><i class="fas fa-comment-alt me-2"></i>Мои отзывы</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if user_reviews %}
+                        <div class="row">
+                            {% for review in user_reviews %}
+                            <div class="col-md-6 mb-4">
+                                <div class="review-card">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <img src="{{ review.movie.poster.url }}" alt="{{ review.movie.title }}" class="rounded-3 me-3" style="width: 60px; height: 80px; object-fit: cover;">
+                                        <div>
+                                            <h5 class="mb-1">{{ review.movie.title }}</h5>
+                                            <div class="review-rating">
+                                                {% for i in "12345" %}
+                                                {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star"></i>
+                                                {% else %}
+                                                <i class="far fa-star"></i>
+                                                {% endif %}
+                                                {% endfor %}
+                                                <span class="text-muted ms-2">{{ review.created_at|date:"d.m.Y" }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="mb-0">{{ review.comment|truncatechars:120 }}</p>
+                                    <div class="text-end mt-2">
+                                        <a href="{% url 'main:movie_detail' review.movie.slug %}" class="btn btn-sm btn-outline-light">
+                                            Перейти к фильму
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-comment-slash fa-3x mb-3 text-muted"></i>
+                            <p>Вы еще не оставили ни одного отзыва</p>
+                            <a href="{% url 'main:movies' %}" class="btn btn-danger mt-3">
+                                <i class="fas fa-search me-2"></i>Найти фильмы для отзыва
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация элементов при загрузке
+        const animatedElements = document.querySelectorAll('.fade-in-up');
+        if (animatedElements.length > 0) {
+            animatedElements.forEach((element, index) => {
+                setTimeout(() => {
+                    element.style.opacity = '1';
+                    element.style.transform = 'translateY(0)';
+                }, 100 * index);
+            });
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

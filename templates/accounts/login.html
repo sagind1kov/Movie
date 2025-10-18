@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Вход - КиноМания{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="form-auth fade-in-up">
+                    <div class="text-center mb-5">
+                        <i class="fas fa-sign-in-alt fa-3x text-danger mb-4"></i>
+                        <h1 class="h3 mb-3">Войти в аккаунт</h1>
+                        <p>Добро пожаловать! Введите ваши учетные данные, чтобы получить доступ к фильмам и сериалам.</p>
+                    </div>
+                    
+                    <form method="post" action="{% url 'accounts:login' %}">
+                        {% csrf_token %}
+                        
+                        {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                        {% endif %}
+                        
+                        {% if form.errors %}
+                        <div class="alert alert-danger mb-4 fade-in">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            Неверное имя пользователя или пароль. Пожалуйста, попробуйте снова.
+                        </div>
+                        {% endif %}
+                        
+                        <div class="mb-4">
+                            <label for="id_username" class="form-label">Имя пользователя или Email</label>
+                            <div class="input-group">
+                                <input type="text" name="username" id="id_username" 
+                                       class="form-control" 
+                                       placeholder="Введите имя пользователя или email"
+                                       required autofocus>
+                            </div>
+                            {% if form.username.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.username.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="id_password" class="form-label">Пароль</label>
+                            <div class="input-group">
+                                <input type="password" name="password" id="id_password" 
+                                       class="form-control" 
+                                       placeholder="Введите ваш пароль"
+                                       required>
+                            </div>
+                            {% if form.password.errors %}
+                            <div class="text-danger mt-2 small">
+                                {{ form.password.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="remember" id="id_remember" class="form-check-input">
+                                <label for="id_remember" class="form-check-label">Запомнить меня</label>
+                            </div>
+                            <a href="{% url 'accounts:password_reset' %}" class="text-danger small">Забыли пароль?</a>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="fas fa-sign-in-alt me-2"></i>Войти
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="separator my-4">
+                        <span>или</span>
+                    </div>
+                    
+                    <div class="social-login mb-4">
+                        <div class="d-grid gap-2">
+                            <a href="#" class="btn btn-outline-light btn-lg">
+                                <i class="fab fa-google me-2"></i>Войти через Google
+                            </a>
+                            <a href="#" class="btn btn-outline-light btn-lg">
+                                <i class="fab fa-vk me-2"></i>Войти через ВКонтакте
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <p class="mb-0">Еще нет аккаунта? <a href="{% url 'accounts:register' %}" class="text-danger">Зарегистрироваться</a></p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-center fade-in-up" style="transition-delay: 0.3s;">
+                    <p class="small">Входя в аккаунт, вы соглашаетесь с нашими <a href="#" class="text-decoration-underline">Условиями использования</a> и <a href="#" class="text-decoration-underline">Политикой конфиденциальности</a>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация формы при загрузке
+        const formAuth = document.querySelector('.form-auth');
+        if (formAuth) {
+            setTimeout(() => {
+                formAuth.classList.add('form-loaded');
+            }, 100);
+        }
+    });
+</script>
+{% endblock %}
+
+{% endblock %} 

@@ -1,0 +1,573 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой список - КиноМания{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Стили для вкладок */
+    .watchlist-tabs {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .watchlist-tabs .nav-link {
+        color: rgba(255, 255, 255, 0.7);
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 15px 15px 0 0;
+        margin-right: 0.5rem;
+        position: relative;
+        transition: all 0.3s ease;
+    }
+    
+    .watchlist-tabs .nav-link::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 0;
+        height: 3px;
+        background-color: var(--primary-color);
+        transition: width 0.3s ease;
+    }
+    
+    .watchlist-tabs .nav-link:hover::after {
+        width: 100%;
+    }
+    
+    .watchlist-tabs .nav-link.active {
+        color: #fff;
+        background-color: transparent;
+        border-color: transparent;
+    }
+    
+    .watchlist-tabs .nav-link.active::after {
+        width: 100%;
+    }
+    
+    /* Карточки списка просмотра */
+    .watchlist-card {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    
+    .watchlist-card.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .watchlist-actions {
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        z-index: 2;
+    }
+    
+    .movie-card:hover .watchlist-actions {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .toggle-watched, .remove-from-watchlist {
+        opacity: 0.9;
+        transform: scale(0.95);
+        transition: all 0.2s ease;
+    }
+    
+    .toggle-watched:hover, .remove-from-watchlist:hover {
+        opacity: 1;
+        transform: scale(1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        {% if messages %}
+        <div class="row mb-4">
+            <div class="col-12">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 class="h2 mb-0">
+                        <i class="fas fa-list me-2 text-danger"></i>Мой список фильмов
+                    </h1>
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-light">
+                        <i class="fas fa-user me-2"></i>Вернуться в профиль
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладки -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <ul class="nav nav-tabs watchlist-tabs" id="watchlistTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all-movies" type="button" role="tab" aria-controls="all-movies" aria-selected="true">
+                            <i class="fas fa-film me-2"></i>Все фильмы <span class="badge bg-danger ms-2">{{ watchlist.count }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="watched-tab" data-bs-toggle="tab" data-bs-target="#watched-movies" type="button" role="tab" aria-controls="watched-movies" aria-selected="false">
+                            <i class="fas fa-check-circle me-2"></i>Просмотренные <span class="badge bg-success ms-2">{{ watched_items.count }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="unwatched-tab" data-bs-toggle="tab" data-bs-target="#unwatched-movies" type="button" role="tab" aria-controls="unwatched-movies" aria-selected="false">
+                            <i class="fas fa-clock me-2"></i>Ожидают просмотра <span class="badge bg-secondary ms-2">{{ unwatched_items.count }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Содержимое вкладок -->
+        <div class="tab-content" id="watchlistTabsContent">
+            <!-- Все фильмы -->
+            <div class="tab-pane fade show active" id="all-movies" role="tabpanel" aria-labelledby="all-tab">
+                {% if watchlist %}
+                <div class="row">
+                    {% for item in watchlist %}
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                        <div class="watchlist-card fade-in-up" style="transition-delay: {{ forloop.counter0|divisibleby:4|yesno:'0,0.1,0.2,0.3' }}s;">
+                            <div class="movie-card position-relative">
+                                <a href="{% url 'main:movie_detail' item.movie.slug %}">
+                                    <img src="{{ item.movie.poster.url }}" alt="{{ item.movie.title }}" class="img-fluid rounded-3">
+                                    <div class="movie-card-overlay rounded-3">
+                                        <div class="movie-card-title">{{ item.movie.title }}</div>
+                                        <div class="movie-card-info">
+                                            <span>{{ item.movie.release_date.year }}</span>
+                                            <span class="movie-card-rating">
+                                                <i class="fas fa-star"></i> {{ item.movie.rating|floatformat:1 }}
+                                            </span>
+                                        </div>
+                                        {% if item.watched %}
+                                        <span class="badge bg-success position-absolute" style="top: 10px; right: 10px;">
+                                            <i class="fas fa-check me-1"></i>Просмотрено
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </a>
+                                <div class="watchlist-actions d-flex justify-content-center position-absolute w-100" style="bottom: 10px; left: 0;">
+                                    <button class="btn btn-sm btn-danger toggle-watched me-2" data-id="{{ item.id }}" data-watched="{{ item.watched|yesno:'true,false' }}">
+                                        {% if item.watched %}
+                                        <i class="fas fa-times-circle me-1"></i>Не просмотрено
+                                        {% else %}
+                                        <i class="fas fa-check-circle me-1"></i>Просмотрено
+                                        {% endif %}
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-light remove-from-watchlist" data-movie-id="{{ item.movie.id }}">
+                                        <i class="fas fa-trash-alt me-1"></i>Удалить
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="watchlist-info mt-2">
+                                <h5 class="mb-1">{{ item.movie.title }}</h5>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">Добавлено: {{ item.added_at|date:"d.m.Y" }}</small>
+                                    {% if item.watched %}
+                                    <span class="badge bg-success">Просмотрено</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Ожидает просмотра</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-movies text-center py-5">
+                    <div class="no-reviews-icon mb-4">
+                        <i class="fas fa-film fa-5x"></i>
+                    </div>
+                    <h3 class="h4 mb-3">Ваш список фильмов пуст</h3>
+                    <p class="text-muted mb-4">Добавляйте фильмы в свой список для просмотра в будущем или отмечайте уже просмотренные.</p>
+                    <a href="{% url 'main:movies' %}" class="btn btn-danger">
+                        <i class="fas fa-search me-2"></i>Найти фильмы
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Просмотренные фильмы -->
+            <div class="tab-pane fade" id="watched-movies" role="tabpanel" aria-labelledby="watched-tab">
+                {% if watched_items %}
+                <div class="row">
+                    {% for item in watched_items %}
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                        <div class="watchlist-card fade-in-up" style="transition-delay: {{ forloop.counter0|divisibleby:4|yesno:'0,0.1,0.2,0.3' }}s;">
+                            <div class="movie-card position-relative">
+                                <a href="{% url 'main:movie_detail' item.movie.slug %}">
+                                    <img src="{{ item.movie.poster.url }}" alt="{{ item.movie.title }}" class="img-fluid rounded-3">
+                                    <div class="movie-card-overlay rounded-3">
+                                        <div class="movie-card-title">{{ item.movie.title }}</div>
+                                        <div class="movie-card-info">
+                                            <span>{{ item.movie.release_date.year }}</span>
+                                            <span class="movie-card-rating">
+                                                <i class="fas fa-star"></i> {{ item.movie.rating|floatformat:1 }}
+                                            </span>
+                                        </div>
+                                        <span class="badge bg-success position-absolute" style="top: 10px; right: 10px;">
+                                            <i class="fas fa-check me-1"></i>Просмотрено
+                                        </span>
+                                    </div>
+                                </a>
+                                <div class="watchlist-actions d-flex justify-content-center position-absolute w-100" style="bottom: 10px; left: 0;">
+                                    <button class="btn btn-sm btn-danger toggle-watched me-2" data-id="{{ item.id }}" data-watched="true">
+                                        <i class="fas fa-times-circle me-1"></i>Не просмотрено
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-light remove-from-watchlist" data-movie-id="{{ item.movie.id }}">
+                                        <i class="fas fa-trash-alt me-1"></i>Удалить
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="watchlist-info mt-2">
+                                <h5 class="mb-1">{{ item.movie.title }}</h5>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">Добавлено: {{ item.added_at|date:"d.m.Y" }}</small>
+                                    <span class="badge bg-success">Просмотрено</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-movies text-center py-5">
+                    <div class="no-reviews-icon mb-4">
+                        <i class="fas fa-check-double fa-5x"></i>
+                    </div>
+                    <h3 class="h4 mb-3">У вас нет просмотренных фильмов</h3>
+                    <p class="text-muted mb-4">Отмечайте фильмы как просмотренные, чтобы они появились здесь.</p>
+                    <a href="#all-movies" class="btn btn-danger" data-bs-toggle="tab" data-bs-target="#all-movies">
+                        <i class="fas fa-film me-2"></i>Перейти ко всем фильмам
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Непросмотренные фильмы -->
+            <div class="tab-pane fade" id="unwatched-movies" role="tabpanel" aria-labelledby="unwatched-tab">
+                {% if unwatched_items %}
+                <div class="row">
+                    {% for item in unwatched_items %}
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                        <div class="watchlist-card fade-in-up" style="transition-delay: {{ forloop.counter0|divisibleby:4|yesno:'0,0.1,0.2,0.3' }}s;">
+                            <div class="movie-card position-relative">
+                                <a href="{% url 'main:movie_detail' item.movie.slug %}">
+                                    <img src="{{ item.movie.poster.url }}" alt="{{ item.movie.title }}" class="img-fluid rounded-3">
+                                    <div class="movie-card-overlay rounded-3">
+                                        <div class="movie-card-title">{{ item.movie.title }}</div>
+                                        <div class="movie-card-info">
+                                            <span>{{ item.movie.release_date.year }}</span>
+                                            <span class="movie-card-rating">
+                                                <i class="fas fa-star"></i> {{ item.movie.rating|floatformat:1 }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </a>
+                                <div class="watchlist-actions d-flex justify-content-center position-absolute w-100" style="bottom: 10px; left: 0;">
+                                    <button class="btn btn-sm btn-success toggle-watched me-2" data-id="{{ item.id }}" data-watched="false">
+                                        <i class="fas fa-check-circle me-1"></i>Просмотрено
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-light remove-from-watchlist" data-movie-id="{{ item.movie.id }}">
+                                        <i class="fas fa-trash-alt me-1"></i>Удалить
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="watchlist-info mt-2">
+                                <h5 class="mb-1">{{ item.movie.title }}</h5>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">Добавлено: {{ item.added_at|date:"d.m.Y" }}</small>
+                                    <span class="badge bg-secondary">Ожидает просмотра</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-movies text-center py-5">
+                    <div class="no-reviews-icon mb-4">
+                        <i class="fas fa-clock fa-5x"></i>
+                    </div>
+                    <h3 class="h4 mb-3">У вас нет непросмотренных фильмов</h3>
+                    <p class="text-muted mb-4">Добавляйте фильмы в список для будущего просмотра.</p>
+                    <a href="{% url 'main:movies' %}" class="btn btn-danger">
+                        <i class="fas fa-search me-2"></i>Найти фильмы
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация для элементов
+        const cards = document.querySelectorAll('.watchlist-card');
+        
+        function animateElements() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.1
+            });
+            
+            cards.forEach(card => {
+                observer.observe(card);
+            });
+        }
+        
+        animateElements();
+        
+        // Обработчики для кнопок
+        const toggleWatchedButtons = document.querySelectorAll('.toggle-watched');
+        const removeButtons = document.querySelectorAll('.remove-from-watchlist');
+        
+        // Функция для отметки фильма как просмотренного/непросмотренного
+        function toggleWatched() {
+            const watchlistId = this.dataset.id;
+            const button = this;
+            
+            fetch(`/accounts/api/watchlist/${watchlistId}/toggle-watched/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Обновляем кнопку и стиль карточки
+                    if (data.watched) {
+                        button.innerHTML = '<i class="fas fa-times-circle me-1"></i>Не просмотрено';
+                        button.classList.remove('btn-success');
+                        button.classList.add('btn-danger');
+                        button.dataset.watched = 'true';
+                        
+                        // Добавляем значок "Просмотрено"
+                        const card = button.closest('.watchlist-card');
+                        let badge = card.querySelector('.watchlist-info .badge');
+                        if (badge) {
+                            badge.className = 'badge bg-success';
+                            badge.textContent = 'Просмотрено';
+                        }
+                        
+                        // Показываем значок на карточке
+                        const overlay = card.querySelector('.movie-card-overlay');
+                        if (overlay && !overlay.querySelector('.badge')) {
+                            const span = document.createElement('span');
+                            span.className = 'badge bg-success position-absolute';
+                            span.style.top = '10px';
+                            span.style.right = '10px';
+                            span.innerHTML = '<i class="fas fa-check me-1"></i>Просмотрено';
+                            overlay.appendChild(span);
+                        }
+                    } else {
+                        button.innerHTML = '<i class="fas fa-check-circle me-1"></i>Просмотрено';
+                        button.classList.remove('btn-danger');
+                        button.classList.add('btn-success');
+                        button.dataset.watched = 'false';
+                        
+                        // Обновляем значок
+                        const card = button.closest('.watchlist-card');
+                        let badge = card.querySelector('.watchlist-info .badge');
+                        if (badge) {
+                            badge.className = 'badge bg-secondary';
+                            badge.textContent = 'Ожидает просмотра';
+                        }
+                        
+                        // Удаляем значок с карточки
+                        const overlay = card.querySelector('.movie-card-overlay');
+                        const badgeEl = overlay.querySelector('.badge');
+                        if (badgeEl) {
+                            badgeEl.remove();
+                        }
+                    }
+                } else {
+                    showAlert('danger', 'Произошла ошибка при обновлении статуса фильма');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('danger', 'Произошла ошибка при обновлении статуса фильма');
+            });
+        }
+        
+        // Функция для удаления фильма из списка просмотра
+        function removeFromWatchlist() {
+            const movieId = this.dataset.movieId;
+            const card = this.closest('.col-lg-3');
+            
+            fetch('/accounts/api/watchlist/toggle/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    movie_id: movieId
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'removed') {
+                    // Анимация исчезновения карточки
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.8)';
+                    card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                    
+                    setTimeout(() => {
+                        card.remove();
+                        
+                        // Обновляем счетчики на вкладках
+                        const allTab = document.querySelector('#all-tab .badge');
+                        if (allTab) {
+                            const count = parseInt(allTab.textContent) - 1;
+                            allTab.textContent = count;
+                        }
+                        
+                        // Проверяем, остались ли фильмы в списке
+                        const remainingCards = document.querySelectorAll('.watchlist-card');
+                        if (remainingCards.length === 0) {
+                            showEmptyState();
+                        }
+                        
+                        showAlert('success', 'Фильм удален из списка просмотра');
+                    }, 500);
+                } else {
+                    showAlert('danger', 'Произошла ошибка при удалении фильма из списка');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('danger', 'Произошла ошибка при удалении фильма из списка');
+            });
+        }
+        
+        // Показ пустого состояния, если фильмы закончились
+        function showEmptyState() {
+            const activeTab = document.querySelector('.tab-pane.active');
+            if (activeTab && activeTab.querySelector('.row').children.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'no-movies text-center py-5';
+                emptyState.innerHTML = `
+                    <div class="no-reviews-icon mb-4">
+                        <i class="fas fa-film fa-5x"></i>
+                    </div>
+                    <h3 class="h4 mb-3">Ваш список фильмов пуст</h3>
+                    <p class="text-muted mb-4">Добавляйте фильмы в свой список для просмотра в будущем или отмечайте уже просмотренные.</p>
+                    <a href="/movies/" class="btn btn-danger">
+                        <i class="fas fa-search me-2"></i>Найти фильмы
+                    </a>
+                `;
+                
+                activeTab.querySelector('.row').replaceWith(emptyState);
+            }
+        }
+        
+        // Функция для показа уведомлений
+        function showAlert(type, message) {
+            const alertsContainer = document.getElementById('alerts');
+            if (!alertsContainer) return;
+            
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            
+            // Анимация появления
+            alert.style.opacity = '0';
+            alert.style.transform = 'translateY(-20px)';
+            
+            alertsContainer.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.style.opacity = '1';
+                alert.style.transform = 'translateY(0)';
+                alert.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+            }, 10);
+            
+            // Автоматическое скрытие через 5 секунд
+            setTimeout(() => {
+                alert.style.opacity = '0';
+                alert.style.transform = 'translateY(-20px)';
+                
+                setTimeout(() => {
+                    alert.remove();
+                }, 300);
+            }, 5000);
+        }
+        
+        // Функция для получения CSRF-токена
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Добавляем обработчики событий
+        toggleWatchedButtons.forEach(button => {
+            button.addEventListener('click', toggleWatched);
+        });
+        
+        removeButtons.forEach(button => {
+            button.addEventListener('click', removeFromWatchlist);
+        });
+        
+        // Обработка перехода между вкладками
+        document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', (e) => {
+                // Запускаем анимацию для нового таба
+                const targetId = e.target.getAttribute('data-bs-target');
+                const targetPane = document.querySelector(targetId);
+                const cards = targetPane.querySelectorAll('.watchlist-card');
+                
+                cards.forEach((card, index) => {
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50 * index);
+                });
+            });
+        });
+    });
+</script>
+{% endblock %} 

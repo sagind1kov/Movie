@@ -1,0 +1,358 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Актеры - КиноМания{% endblock %}
+
+{% block extra_css %}
+<style>
+    .actors-hero {
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(20, 20, 30, 1));
+        padding: 6rem 0 3rem;
+        position: relative;
+    }
+    
+    .actors-hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle at center, var(--primary-color-transparent) 0%, transparent 70%);
+        opacity: 0.4;
+        z-index: 1;
+        animation: pulse 8s infinite alternate;
+    }
+    
+    .actors-hero-content {
+        position: relative;
+        z-index: 2;
+    }
+    
+    .search-container {
+        background-color: rgba(20, 20, 30, 0.5);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-top: -2rem;
+        margin-bottom: 2rem;
+        position: relative;
+        z-index: 3;
+    }
+    
+    .actor-card {
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+    
+    .actor-card:hover {
+        transform: translateY(-10px);
+    }
+    
+    .actor-img-container {
+        height: 300px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .actor-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: all 0.5s ease;
+    }
+    
+    .actor-card:hover .actor-img {
+        transform: scale(1.05);
+    }
+    
+    .actor-card-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+        padding: 2rem 1rem 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .actor-card:hover .actor-card-overlay {
+        padding-bottom: 1.5rem;
+    }
+    
+    .actor-name {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    
+    .actor-movies-count {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.9rem;
+    }
+    
+    .actor-card-footer {
+        background-color: rgba(20, 20, 30, 0.8);
+        padding: 1rem;
+        text-align: center;
+    }
+    
+    .actor-card .btn-view {
+        border-radius: 50px;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1.5rem;
+        background-color: transparent;
+        border: 2px solid var(--primary-color);
+        color: var(--primary-color);
+    }
+    
+    .actor-card:hover .btn-view {
+        background-color: var(--primary-color);
+        color: white;
+        transform: translateY(-3px);
+    }
+    
+    .actors-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .load-more-btn {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 0.8rem 2rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(var(--primary-color-rgb), 0.3);
+    }
+    
+    .load-more-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(var(--primary-color-rgb), 0.4);
+    }
+    
+    @media (max-width: 992px) {
+        .actors-grid {
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .actors-grid {
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        }
+        
+        .actor-img-container {
+            height: 250px;
+        }
+        
+        .actor-name {
+            font-size: 1.2rem;
+        }
+        
+        .actors-hero {
+            padding: 4rem 0 2rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .actors-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+        
+        .actor-img-container {
+            height: 200px;
+        }
+        
+        .search-container {
+            padding: 1rem;
+        }
+        
+        .actor-card-overlay {
+            padding: 1.5rem 0.75rem 0.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок секции -->
+<section class="actors-hero">
+    <div class="container actors-hero-content text-center">
+        <h1 class="display-4 mb-3 fade-in-up">Актеры</h1>
+        <p class="lead mb-4 mx-auto fade-in-up" style="max-width: 800px; animation-delay: 0.1s;">Исследуйте биографии и фильмографии известных актеров и актрис мирового кинематографа.</p>
+    </div>
+</section>
+
+<!-- Поиск актеров -->
+<section class="container">
+    <div class="search-container fade-in-up" style="animation-delay: 0.2s;">
+        <form action="{% url 'main:search' %}" method="GET" class="row g-3 align-items-center">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="text" class="form-control" name="q" placeholder="Поиск актеров по имени..." aria-label="Поиск актеров">
+                    <input type="hidden" name="type" value="actors">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-danger w-100">Найти</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Список актеров -->
+<section class="container py-4">
+    <div class="actors-grid" id="actorsGrid">
+        {% for actor in actors %}
+        <div class="actor-card fade-in-up" style="animation-delay: {{ forloop.counter0|divisibleby:4|yesno:'0,0.1,0.2,0.3' }}s">
+            <div class="actor-img-container">
+                <img src="{% if actor.photo %}{{ actor.photo.url }}{% else %}{% static 'img/default-actor.jpg' %}{% endif %}" 
+                     alt="{{ actor.name }}" class="actor-img">
+                <div class="actor-card-overlay">
+                    <h3 class="actor-name">{{ actor.name }}</h3>
+                    <p class="actor-movies-count">{{ actor.movies_count }} фильмов</p>
+                </div>
+            </div>
+            <div class="actor-card-footer">
+                <a href="{% url 'main:actor_detail' actor.id %}" class="btn btn-view">
+                    <i class="fas fa-film me-2"></i>Фильмография
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="no-actors text-center py-5 col-12">
+            <div class="mb-4">
+                <i class="fas fa-user-slash fa-5x text-muted"></i>
+            </div>
+            <h3 class="h4 mb-3">Актеры не найдены</h3>
+            <p class="text-muted mb-4">В базе данных пока нет информации об актерах.</p>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Кнопка загрузки дополнительных актеров -->
+    {% if actors|length >= 20 %}
+    <div class="text-center mt-5">
+        <button class="load-more-btn" id="loadMoreBtn">
+            <i class="fas fa-sync-alt me-2"></i>Загрузить еще
+        </button>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация для карточек актеров
+        const actorCards = document.querySelectorAll('.actor-card');
+        
+        function animateElements() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.1
+            });
+            
+            actorCards.forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                observer.observe(card);
+            });
+        }
+        
+        animateElements();
+        
+        // Загрузка дополнительных актеров при нажатии кнопки
+        const loadMoreBtn = document.getElementById('loadMoreBtn');
+        
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', function() {
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Загрузка...';
+                
+                // Получаем текущее количество актеров для определения смещения
+                const offset = document.querySelectorAll('.actor-card').length;
+                
+                // Формируем параметры запроса с учетом текущих актеров
+                const params = new URLSearchParams({
+                    offset: offset,
+                    type: 'actors'
+                });
+                
+                // Отправляем AJAX-запрос
+                fetch(`/api/actors/more/?${params}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.actors && data.actors.length > 0) {
+                            // Добавляем новые актеры на страницу
+                            data.actors.forEach(actor => {
+                                const actorElement = createActorElement(actor);
+                                actorsGrid.appendChild(actorElement);
+                            });
+                            
+                            // Повторно инициализируем анимацию для новых карточек
+                            animateElements();
+                            
+                            // Если больше нет актеров для загрузки, скрываем кнопку
+                            if (data.has_more === false) {
+                                loadMoreBtn.style.display = 'none';
+                            }
+                        } else {
+                            // Если больше нет актеров, скрываем кнопку
+                            loadMoreBtn.style.display = 'none';
+                        }
+                        
+                        // Возвращаем текст кнопки
+                        loadMoreBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Загрузить еще';
+                    })
+                    .catch(error => {
+                        console.error('Ошибка при загрузке актеров:', error);
+                        loadMoreBtn.innerHTML = '<i class="fas fa-exclamation-circle me-2"></i>Ошибка загрузки';
+                    });
+            });
+        }
+        
+        // Функция для создания элемента актера из данных
+        function createActorElement(actor) {
+            const actorWrapper = document.createElement('div');
+            actorWrapper.className = 'actor-card fade-in-up';
+            actorWrapper.style.animationDelay = `${Math.random() * 0.3}s`;
+            
+            actorWrapper.innerHTML = `
+                <div class="actor-img-container">
+                    <img src="${actor.photo}" alt="${actor.name}" class="actor-img">
+                    <div class="actor-card-overlay">
+                        <h3 class="actor-name">${actor.name}</h3>
+                        <p class="actor-movies-count">${actor.movies_count} фильмов</p>
+                    </div>
+                </div>
+                <div class="actor-card-footer">
+                    <a href="/actors/${actor.id}/" class="btn btn-view">
+                        <i class="fas fa-film me-2"></i>Фильмография
+                    </a>
+                </div>
+            `;
+            
+            return actorWrapper;
+        }
+    });
+</script>
+{% endblock %} 

@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Жанры - КиноМания{% endblock %}
+
+{% block extra_css %}
+<style>
+    .genre-card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+        overflow: hidden;
+        height: 100%;
+        position: relative;
+    }
+    
+    .genre-card:hover {
+        transform: translateY(-10px);
+    }
+    
+    .genre-card .card-body {
+        padding: 2rem;
+        z-index: 2;
+        position: relative;
+    }
+    
+    .genre-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        border-radius: 15px;
+        z-index: 1;
+    }
+    
+    .genre-card:hover::before {
+        opacity: 0.2;
+    }
+    
+    .genre-card .icon-container {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: #fff;
+        transition: transform 0.3s ease;
+    }
+    
+    .genre-card:hover .icon-container {
+        transform: scale(1.1);
+    }
+    
+    .genre-card h3 {
+        font-size: 1.6rem;
+        margin-bottom: 0.5rem;
+        transition: color 0.3s ease;
+    }
+    
+    .genre-card .movies-count {
+        color: var(--text-muted);
+        font-size: 1.1rem;
+    }
+    
+    .genre-card .genre-description {
+        margin-top: 1rem;
+        opacity: 0.8;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .genre-card:hover .genre-description {
+        opacity: 1;
+    }
+    
+    .genre-card .btn-explore {
+        margin-top: 1.5rem;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.3s ease;
+    }
+    
+    .genre-card:hover .btn-explore {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .genre-hero {
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), rgba(20, 20, 30, 1));
+        background-size: cover;
+        background-position: center;
+        padding: 6rem 0;
+        margin-bottom: 3rem;
+    }
+    
+    .genre-hero h1 {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+    
+    .genre-hero p {
+        font-size: 1.2rem;
+        opacity: 0.8;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    /* Анимации */
+    .fade-in-up {
+        opacity: 0;
+        transform: translateY(40px);
+        animation: fadeInUp 0.6s ease forwards;
+    }
+    
+    @keyframes fadeInUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .genre-card {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    
+    .genre-card.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Секция заголовка -->
+<section class="genre-hero text-center">
+    <div class="container">
+        <h1 class="fade-in-up">Жанры фильмов</h1>
+        <p class="fade-in-up" style="animation-delay: 0.1s;">Исследуйте нашу коллекцию фильмов по жанрам и находите именно то, что соответствует вашему настроению и предпочтениям</p>
+    </div>
+</section>
+
+<!-- Список жанров -->
+<section class="container py-5">
+    <div class="row g-4">
+        {% for genre in genres %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="genre-card" data-delay="{{ forloop.counter0|divisibleby:3|yesno:'0,0.1,0.2' }}">
+                <div class="card bg-dark h-100">
+                    <div class="card-body text-center">
+                        <div class="icon-container">
+                            <i class="fas fa-film fa-2x"></i>
+                        </div>
+                        <h3>{{ genre.name }}</h3>
+                        <div class="movies-count">{{ genre.movies_count }} фильмов</div>
+                        
+                        {% if genre.description %}
+                        <p class="genre-description">{{ genre.description }}</p>
+                        {% endif %}
+                        
+                        <a href="{% url 'main:genre_detail' genre.slug %}" class="btn btn-danger btn-explore">
+                            <i class="fas fa-play me-2"></i>Смотреть фильмы
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-film fa-4x mb-4 text-muted"></i>
+                <h3>Жанры пока не добавлены</h3>
+                <p class="text-muted">В скором времени здесь появятся различные жанры фильмов.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Популярные фильмы секция -->
+<section class="container py-5">
+    <h2 class="fade-in-up mb-4">Самые популярные жанры</h2>
+    <div class="row">
+        <div class="col-md-4 fade-in-up" style="animation-delay: 0.1s;">
+            <div class="card bg-gradient h-100">
+                <div class="card-body p-4 text-center">
+                    <i class="fas fa-magic fa-3x mb-3 text-danger"></i>
+                    <h4>Фэнтези</h4>
+                    <p>Погрузитесь в удивительные миры с магией, сказочными существами и эпическими приключениями.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 fade-in-up" style="animation-delay: 0.2s;">
+            <div class="card bg-gradient h-100">
+                <div class="card-body p-4 text-center">
+                    <i class="fas fa-rocket fa-3x mb-3 text-danger"></i>
+                    <h4>Фантастика</h4>
+                    <p>Исследуйте захватывающие вселенные будущего, космические путешествия и футуристические технологии.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 fade-in-up" style="animation-delay: 0.3s;">
+            <div class="card bg-gradient h-100">
+                <div class="card-body p-4 text-center">
+                    <i class="fas fa-heart fa-3x mb-3 text-danger"></i>
+                    <h4>Драма</h4>
+                    <p>Проживите эмоционально насыщенные истории, затрагивающие самые глубокие человеческие чувства.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Секция "Как выбрать фильм" -->
+<section class="container py-5">
+    <div class="row align-items-center">
+        <div class="col-lg-6 fade-in-up">
+            <h2 class="mb-4">Как выбрать фильм по жанру?</h2>
+            <p class="lead mb-4">Выбор фильма по жанру поможет вам найти именно то кино, которое соответствует вашему настроению и предпочтениям.</p>
+            
+            <div class="d-flex mb-3">
+                <div class="me-3">
+                    <i class="fas fa-check-circle fa-2x text-danger"></i>
+                </div>
+                <div>
+                    <h5>Определите настроение</h5>
+                    <p>Хотите посмеяться? Выбирайте комедию. Ищете напряжения? Попробуйте триллер или хоррор.</p>
+                </div>
+            </div>
+            
+            <div class="d-flex mb-3">
+                <div class="me-3">
+                    <i class="fas fa-check-circle fa-2x text-danger"></i>
+                </div>
+                <div>
+                    <h5>Учитывайте компанию</h5>
+                    <p>С друзьями хорошо смотреть экшен или комедию, романтические фильмы идеальны для пары.</p>
+                </div>
+            </div>
+            
+            <div class="d-flex">
+                <div class="me-3">
+                    <i class="fas fa-check-circle fa-2x text-danger"></i>
+                </div>
+                <div>
+                    <h5>Экспериментируйте</h5>
+                    <p>Не бойтесь пробовать новые жанры — возможно, вы откроете для себя что-то интересное!</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 fade-in-up" style="animation-delay: 0.2s;">
+            <div class="bg-dark rounded-3 shadow p-4 text-center">
+                <i class="fas fa-film fa-5x mb-4 text-danger"></i>
+                <h4 class="mb-3">Огромная коллекция фильмов</h4>
+                <p>У нас вы найдете фильмы всех жанров на любой вкус!</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Анимация для жанровых карточек
+        const genreCards = document.querySelectorAll('.genre-card');
+        
+        function animateElements() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const card = entry.target;
+                        const delay = card.dataset.delay || 0;
+                        
+                        setTimeout(() => {
+                            card.classList.add('visible');
+                        }, delay * 1000);
+                        
+                        observer.unobserve(card);
+                    }
+                });
+            }, {
+                threshold: 0.1
+            });
+            
+            genreCards.forEach(card => {
+                observer.observe(card);
+            });
+        }
+        
+        animateElements();
+        
+        // Инициализация интерактивных элементов (если нужно)
+        const genreLinks = document.querySelectorAll('.genre-card a');
+        genreLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                const card = this.closest('.genre-card');
+                card.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    card.style.transform = 'translateY(-10px)';
+                }, 100);
+            });
+        });
+    });
+</script>
+{% endblock %} 
